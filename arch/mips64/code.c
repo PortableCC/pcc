@@ -62,6 +62,26 @@ setseg(int seg, char *name)
 	case DATA:
 	case LDATA: name = ".data"; break;
 	case STRNG:
+#ifdef __sgi
+	case RDATA: name = ".rdata"; break;
+	case UDATA: return;
+	case PICLDATA:
+	case PICDATA:
+	case PICRDATA: name = ".data"; break;
+	case TLSDATA:
+	case TLSUDATA:
+		uerror("thread-local storage not supported for this target");
+		return;
+	/*
+	 * MIPSpro takes ELF type and flags as numbers.  PROGBITS is 1,
+	 * ALLOC|WRITE is 3, and ALLOC|EXECINSTR is 6.
+	 */
+	case CTORS: name = ".section .ctors,1,3,8,8"; break;
+	case DTORS: name = ".section .dtors,1,3,8,8"; break;
+	case NMSEG:
+		printf("\t.section %s,1,%d\n", name, cftnsp ? 6 : 3);
+		return;
+#else
 	case RDATA: name = ".section .rodata"; break;
 	case UDATA: break;
 	case PICLDATA:
@@ -75,6 +95,7 @@ setseg(int seg, char *name)
 		printf("\t.section %s,\"a%c\",@progbits\n", name,
 		    cftnsp ? 'x' : 'w');
 		return;
+#endif
 	}
 	printf("\t%s\n", name);
 }
@@ -96,7 +117,7 @@ defloc(struct symtab *sp)
 	if (sp->sclass == EXTDEF)
 		printf("	.globl %s\n", n);
 	if (sp->slevel == 0) {
-#ifdef USE_GAS
+#if defined(USE_GAS) && !defined(__sgi)
 		printf("\t.type %s,@%s\n", n,
 		    ISFTN(sp->stype) ? "function" : "object");
 		if (!ISFTN(sp->stype))
@@ -118,7 +139,11 @@ defalign(int n)
 	n = ispow2(n / SZCHAR);
 	if (n == -1)
 		cerror("defalign: n != 2^i");
+#ifdef __sgi
+	printf("\t.align %d\n", n);
+#else
 	printf("\t.p2align %d\n", n);
+#endif
 }
 
 static int rvnr;
@@ -433,12 +458,14 @@ ejobcode(int flag)
 void
 bjobcode(void)
 {
+#ifndef __sgi
 	printf("\t.section .mdebug.abi64\n");
 	printf("\t.previous\n");
 
 	/* only if -fpic or -fPIC */
 	if (kflag > 0)
 		printf("\t.abicalls\n");
+#endif
 }
 
 #ifdef notdef

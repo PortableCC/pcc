@@ -43,6 +43,15 @@
 
 #include "pass2.h"
 
+/* MIPSpro spells the raw HI/LO divide with an explicit zero destination. */
+#ifdef __sgi
+#define DIVD	"	ddiv $0,AL,AR"
+#define DIVDU	"	ddivu $0,AL,AR"
+#else
+#define DIVD	"	ddiv AL,AR"
+#define DIVDU	"	ddivu AL,AR"
+#endif
+
 #define TUWORD TUNSIGNED|TULONG
 #define TSWORD TINT|TLONG
 #define TWORD TUWORD|TSWORD
@@ -359,7 +368,7 @@ struct optab table[] = {
 	SAREG,	TUWORD|TUSHORT|TUCHAR,
 	SAREG,	TUWORD|TUSHORT|TUCHAR,
 		NARL,	RESC1,
-		"	ddivu AL,AR	# unsigned division\n"
+		DIVDU "	# unsigned division\n"
 		"	mflo A1\n"
 		"	nop\n"
 		"	nop\n", },
@@ -369,7 +378,7 @@ struct optab table[] = {
 	SAREG,	TWORD|TUSHORT|TSHORT|TUCHAR|TCHAR,
 	SAREG,	TWORD|TUSHORT|TSHORT|TUCHAR|TCHAR,
 		NARL,	RESC1,
-		"	ddiv AL,AR	# signed division\n"
+		DIVD "	# signed division\n"
 		"	mflo A1\n"
 		"	nop\n"
 		"	nop\n", },
@@ -396,7 +405,7 @@ struct optab table[] = {
 	SAREG,	TUWORD|TUSHORT|TUCHAR,
 	SAREG,	TUWORD|TUSHORT|TUCHAR,
 		NAREG,	RESC1,
-		"	ddivu AL,AR	# signed modulo\n"
+		DIVDU "	# signed modulo\n"
 		"	mfhi A1\n"
 		"	nop\n"
 		"	nop\n", },
@@ -406,7 +415,7 @@ struct optab table[] = {
 	SAREG,	TWORD|TUSHORT|TSHORT|TUCHAR|TCHAR,
 	SAREG,	TWORD|TUSHORT|TSHORT|TUCHAR|TCHAR,
 		NAREG,	RESC1,
-		"	ddiv AL,AR	# signed modulo\n"
+		DIVD "	# signed modulo\n"
 		"	mfhi A1\n"
 		"	nop\n"
 		"	nop\n", },

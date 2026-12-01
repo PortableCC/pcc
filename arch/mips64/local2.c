@@ -60,6 +60,11 @@ deflab(int label)
 static int regoff[64];
 static TWORD ftype;
 
+#ifdef __sgi
+/* The N64 PIC prologue saves the caller's gp after fp and ra. */
+#define SGI_GP_OFFSET	16
+#endif
+
 /*
  * calculate stack size and offsets
  */
@@ -77,9 +82,12 @@ offcalc(struct interpass_prolog * ipp)
 		}
 	}
 
-        /* round to 8-byte boundary */
-        addto += 7;
-        addto &= ~7;
+#ifdef __sgi
+	/* The N64 stack remains 16-byte aligned across calls. */
+	addto = (addto + 15) & ~15;
+#else
+	addto = (addto + 7) & ~7;
+#endif
 
 	return addto;
 }
@@ -102,6 +110,13 @@ prologue(struct interpass_prolog * ipp)
 
 	addto = offcalc(ipp);
 
+#ifdef __sgi
+	printf("\t.frame %s,%d,%s\n",
+	    rnames[FP], ARGINIT/SZCHAR, rnames[RA]);
+	printf("\tdaddiu %s,%s,-%d\n", rnames[SP], rnames[SP], ARGINIT/SZCHAR);
+	if (kflag > 0)
+		printf("\t.cpsetup $25,%d,%s\n", SGI_GP_OFFSET, ipp->ipp_name);
+#else
 	/* emit PIC only if -fpic or -fPIC set */
 	if (kflag > 0) {
 		printf("\t.frame %s,%d,%s\n",
@@ -115,6 +130,7 @@ prologue(struct interpass_prolog * ipp)
 	/* emit PIC only if -fpic or -fPIC set */
 	if (kflag > 0)
 		printf("\t.cprestore 8\t# pseudo-op to store GOT ptr at 8(sp)\n");
+#endif
 
 	printf("\tsd %s,8(%s)\n", rnames[RA], rnames[SP]);
 	printf("\tsd %s,(%s)\n", rnames[FP], rnames[SP]);
@@ -161,6 +177,12 @@ eoftn(struct interpass_prolog * ipp)
 				rnames[j], regoff[j], rnames[FP]);
 	}
 
+#ifdef __sgi
+	if (kflag > 0) {
+		printf("\tmove %s,%s\n", rnames[SP], rnames[FP]);
+		printf("\t.cpreturn\n");
+	}
+#endif
 	printf("\tdaddiu %s,%s,%d\n", rnames[SP], rnames[FP], ARGINIT/SZCHAR);
 	printf("\tld %s,%d(%s)\n", rnames[RA], 8-ARGINIT/SZCHAR,  rnames[SP]);
 	printf("\tld %s,%d(%s)\n", rnames[FP], 0-ARGINIT/SZCHAR,  rnames[SP]);
@@ -168,8 +190,10 @@ eoftn(struct interpass_prolog * ipp)
 	printf("\tjr %s\n", rnames[RA]);
 	printf("\tnop\n");
 
-#ifdef USE_GAS
+#if defined(USE_GAS) || defined(__sgi)
 	printf("\t.end %s\n", ipp->ipp_name);
+#endif
+#if defined(USE_GAS) && !defined(__sgi)
 	printf("\t.size %s,.-%s\n", ipp->ipp_name, ipp->ipp_name);
 #endif
 }
