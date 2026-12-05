@@ -384,7 +384,7 @@ ninval(CONSZ off, int fsz, NODE *p)
 {
         struct symtab *q;
         TWORD t;
-#ifndef USE_GAS
+#if !defined(USE_GAS) && !defined(__sgi)
         int i, j;
 #endif
 
@@ -398,7 +398,7 @@ ninval(CONSZ off, int fsz, NODE *p)
         switch (t) {
         case LONGLONG:
         case ULONGLONG:
-#ifdef USE_GAS
+#if defined(USE_GAS) || defined(__sgi)
                 printf("\t.dword %lld\n", (long long)glval(p));
 #else
 		i = glval(p) >> 32;
@@ -417,9 +417,18 @@ ninval(CONSZ off, int fsz, NODE *p)
 		}
 #endif
                 break;
+#ifdef __sgi
+        case LONG:
+        case ULONG:
+#endif
         case INT:
         case UNSIGNED:
+#ifdef __sgi
+		printf("\t%s " CONFMT, DEUNSIGN(t) == LONG ? "dword" : "word",
+		    (CONSZ)glval(p));
+#else
                 printf("\t.word " CONFMT, (CONSZ)glval(p));
+#endif
                 if ((q = p->n_sp) != NULL) {
                         if ((q->sclass == STATIC && q->slevel > 0)) {
                                 printf("+" LABFMT, q->soffset);
@@ -705,11 +714,18 @@ void
 fixdef(struct symtab *sp)
 {
 	if ((constructor || destructor) && (sp->sclass != PARAM)) {
+#ifdef __sgi
+		locctr(constructor ? CTORS : DTORS, NULL);
+		defalign(ALPOINT);
+		printf("\t.dword %s\n", exname(sp->sname));
+		locctr(NOSEG, NULL);
+#else
 		printf("\t.section .%ctors,\"aw\",@progbits\n",
 		    constructor ? 'c' : 'd');
 		printf("\t.p2align 2\n");
 		printf("\t.long %s\n", exname(sp->sname));
 		printf("\t.previous\n");
+#endif
 		constructor = destructor = 0;
 	}
 }
