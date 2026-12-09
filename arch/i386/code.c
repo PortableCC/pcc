@@ -173,9 +173,9 @@ mycallspec(struct callspec *cs)
 
 #ifdef GCC_COMPAT
 	regpregs = reparegs;
-	if ((ap = attr_find(cs->rv.u.ap, GCC_ATYP_REGPARM)))
+	if ((ap = attr_find(cs->rv.ap, GCC_ATYP_REGPARM)))
 		regparmarg = ap->iarg(0);
-	if ((ap = attr_find(cs->rv.u.ap, GCC_ATYP_FASTCALL)))
+	if ((ap = attr_find(cs->rv.ap, GCC_ATYP_FASTCALL)))
 		regparmarg = 2, regpregs = fastregs;
 	if (regparmarg > 3)
 		regparmarg = 3;
@@ -196,7 +196,7 @@ mycallspec(struct callspec *cs)
 			setrd(&cs->rv, EAX, EDX, UNSIGNED, UNSIGNED);
 		} else
 #endif
-		if (sz == SZLONGLONG && attr_find(cs->rv.u.ap, ATTR_COMPLEX)) {
+		if (sz == SZLONGLONG && attr_find(cs->rv.ap, ATTR_COMPLEX)) {
 			/* return in eax/edx */
 			cs->rv.flags |= RV_STREG;
 			setrd(&cs->rv, EAX, EDX, UNSIGNED, UNSIGNED);
