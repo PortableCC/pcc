@@ -1229,19 +1229,19 @@ ifstmt(void)
 static void
 elifstmt(void)
 {
-	return elifcommon(TYP_ELIF);
+	elifcommon(TYP_ELIF);
 }
 
 static void
 elifdefstmt(void)
 {
-	return elifcommon(TYP_ELIFDEF);
+	elifcommon(TYP_ELIFDEF);
 }
 
 static void
 elifndefstmt(void)
 {
-	return elifcommon(TYP_ELIFNDEF);
+	elifcommon(TYP_ELIFNDEF);
 }
 
 

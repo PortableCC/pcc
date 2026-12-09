@@ -302,9 +302,14 @@ int	noexec;	/* -### */
 int	tflag;
 int	Eflag;
 int	Oflag;
-int	kflag;	/* generate PIC/pic code */
 #define F_PIC	1
 #define F_pic	2
+
+#if defined(os_irix) && defined(__sgi)
+int	kflag = F_PIC;	/* IRIX uses PIC for dynamically linked executables. */
+#else
+int	kflag;	/* generate PIC/pic code */
+#endif
 int	Mflag, needM, MDflag, MMDflag;	/* dependencies only */
 int	pgflag;
 int	pieflag;
@@ -1969,7 +1974,8 @@ struct flgcheck asflgcheck[] = {
 #if !defined(USE_YASM) && !defined(NO_AS_V)
 	{ &vflag, 1, "-v" },
 #endif
-#if defined(os_openbsd) && defined(mach_mips64)
+#if (defined(os_irix) && defined(__sgi)) || \
+    (defined(os_openbsd) && defined(mach_mips64))
 	{ &kflag, 1, "-KPIC" },
 #else
 #if !defined(USE_YASM)
@@ -1991,6 +1997,9 @@ setup_as_flags(void)
 }
 
 struct flgcheck ldflgcheck[] = {
+#ifdef TARGET_LDFLAGS
+	TARGET_LDFLAGS
+#endif
 #if !defined(MSLINKER) && !defined(os_sunos)
 	{ &vflag, 1, "-v" },
 #endif
@@ -2001,13 +2010,14 @@ struct flgcheck ldflgcheck[] = {
 #else
 	{ &shared, 1, "-shared" },
 #endif
-#if !defined(os_sunos) && !defined(os_win32)
-#ifndef os_darwin
+#if !defined(os_sunos) && !defined(os_win32) && \
+    !(defined(os_irix) && defined(__sgi)) && !defined(os_darwin)
 	{ &shared, 0, "-d" },
-#endif
 #endif
 #ifdef os_darwin
 	{ &Bstatic, 1, "-static" },
+#elif defined(os_irix) && defined(__sgi)
+	{ &Bstatic, 1, "-non_shared" },
 #else
 	{ &Bstatic, 1, "-Bstatic" },
 #endif
@@ -2043,14 +2053,18 @@ setup_ld_flags(void)
 #endif
 
 	cksetflags(ldflgcheck, &early_linker_flags, 'a');
+#if defined(os_irix) && defined(__sgi)
+	if (!Bstatic && !shared && !rflag)
+		strlist_append(&early_linker_flags, "-call_shared");
+#endif
 	if (Bstatic == 0 && shared == 0 && rflag == 0) {
 		if (dynlinklib) {
 			strlist_append(&early_linker_flags, dynlinkarg);
 			strlist_append(&early_linker_flags, dynlinklib);
 		}
-	/* Coherent ld enters at the first object (crts0.o); its "start"
-	 * label is not global, so -e cannot name it */
-#if !defined(os_darwin) && !defined(os_coherent)
+	/* Coherent and IRIX ld default to the first instruction in .text. */
+#if !defined(os_darwin) && !defined(os_coherent) && \
+    !(defined(os_irix) && defined(__sgi))
 		strlist_append(&early_linker_flags, "-e");
 		strlist_append(&early_linker_flags, STARTLABEL);
 #endif

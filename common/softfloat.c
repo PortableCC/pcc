@@ -46,7 +46,7 @@ int sfdebug=0;
 #else
 #define SD(x)
 #endif
-#define sfp2ld(x) (x)->debugfp
+#define sfp2ld(x) (x)->bits.debugfp
 
 /*
  * Description of a floating point format.
@@ -114,7 +114,7 @@ static int mknormal(FPI *, int *e, MINT *m);
 static void
 ffloat_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 {
-	sfp->fp[0] = (sign << 15);
+	sfp->bits.fp[0] = (sign << 15);
 
 	SD(("ffloat_make: typ %s sign %d exp %d M 0x%04x%04x %04x%04x\n",
 	   sftyp[typ], sign, exp, m->val[3], m->val[2], m->val[1], m->val[0]));
@@ -127,31 +127,31 @@ ffloat_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 	case SOFT_ZERO:
 		break;
 	case SOFT_INFINITE:
-		sfp->fp[0] |= 0xffff7fff; /* highest possible number */
+		sfp->bits.fp[0] |= 0xffff7fff; /* highest possible number */
 		break;
 	case SOFT_NAN:
-		sfp->fp[0] |= 0x00008000; /* signal */
+		sfp->bits.fp[0] |= 0x00008000; /* signal */
 		break;
 	case SOFT_NORMAL:
 		exp += (fpi_ffloat.bias-1);
-		sfp->fp[0] |= (exp & 0xff) << 7;
-		sfp->fp[0] += m->val[1] + ((uint32_t)m->val[0] << 16);
+		sfp->bits.fp[0] |= (exp & 0xff) << 7;
+		sfp->bits.fp[0] += m->val[1] + ((uint32_t)m->val[0] << 16);
 		break;
 	case SOFT_SUBNORMAL:
 		break; /* no subnormal */
 	}
-	SD(("ffloat_make3: fp %08x\n", sfp->fp[0]));
+	SD(("ffloat_make3: fp %08x\n", sfp->bits.fp[0]));
 }
 
 static int
 ffloat_unmake(SFP sfp, int *sign, int *exp, MINT *m)
 {
-	*sign = (sfp->fp[0] >> 15) & 1;
-	*exp = ((sfp->fp[0] >> 7) & 0xff) - fpi_ffloat.bias;
-	minit(m, sfp->fp[0] >> 16);
-	m->val[1] = (sfp->fp[0] & 0x7f) | (1 << 7);
+	*sign = (sfp->bits.fp[0] >> 15) & 1;
+	*exp = ((sfp->bits.fp[0] >> 7) & 0xff) - fpi_ffloat.bias;
+	minit(m, sfp->bits.fp[0] >> 16);
+	m->val[1] = (sfp->bits.fp[0] & 0x7f) | (1 << 7);
 	m->len = 2;
-	return (sfp->fp[0] == 0xffff7fff ? SOFT_INFINITE : SOFT_NORMAL);
+	return (sfp->bits.fp[0] == 0xffff7fff ? SOFT_INFINITE : SOFT_NORMAL);
 }
 
 FPI fpi_ffloat = { 
@@ -172,9 +172,9 @@ FPI fpi_ffloat = {
 static int
 dfloat_classify(SFP sfp)
 {
-	uint32_t val = sfp->fp[0] & 0xffff7fff;
+	uint32_t val = sfp->bits.fp[0] & 0xffff7fff;
 
-	if (val == 0xffff7fff && sfp->fp[1] == 0xffffffff)
+	if (val == 0xffff7fff && sfp->bits.fp[1] == 0xffffffff)
 		return SOFT_INFINITE;
 	if ((val & 0x00007f80) == 0)
 		return SOFT_ZERO;
@@ -184,7 +184,7 @@ dfloat_classify(SFP sfp)
 static void
 dfloat_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 {
-	sfp->fp[0] = (sign << 15);
+	sfp->bits.fp[0] = (sign << 15);
 
 	SD(("dfloat_make: typ %s sign %d exp %d M 0x%04x%04x %04x%04x\n",
 	   sftyp[typ], sign, exp, m->val[3], m->val[2], m->val[1], m->val[0]));
@@ -195,26 +195,26 @@ dfloat_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 	    sftyp[typ], sign, exp, m->val[3], m->val[2], m->val[1], m->val[0]));
 	switch (typ) {
 	case SOFT_ZERO:
-		sfp->fp[0] = sfp->fp[1] = 0;
+		sfp->bits.fp[0] = sfp->bits.fp[1] = 0;
 		break;
 	case SOFT_INFINITE:
-		sfp->fp[0] |= 0xffff7fff; /* highest possible number */
-		sfp->fp[1] = 0xffffffff; /* highest possible number */
+		sfp->bits.fp[0] |= 0xffff7fff; /* highest possible number */
+		sfp->bits.fp[1] = 0xffffffff; /* highest possible number */
 		break;
 	case SOFT_NAN:
-		sfp->fp[0] |= 0x00008000; /* signal */
-		sfp->fp[1] = 0;
+		sfp->bits.fp[0] |= 0x00008000; /* signal */
+		sfp->bits.fp[1] = 0;
 		break;
 	case SOFT_NORMAL:
 		exp += (fpi_dfloat.bias-1);
-		sfp->fp[0] |= (exp & 0xff) << 7;
-		sfp->fp[0] += m->val[3] + ((uint32_t)m->val[2] << 16);
-		sfp->fp[1] = m->val[1] + ((uint32_t)m->val[0] << 16);
+		sfp->bits.fp[0] |= (exp & 0xff) << 7;
+		sfp->bits.fp[0] += m->val[3] + ((uint32_t)m->val[2] << 16);
+		sfp->bits.fp[1] = m->val[1] + ((uint32_t)m->val[0] << 16);
 		break;
 	case SOFT_SUBNORMAL:
 		break; /* no subnormal */
 	}
-	SD(("dfloat_make3: fp %08x %08x\n", sfp->fp[0], sfp->fp[1]));
+	SD(("dfloat_make3: fp %08x %08x\n", sfp->bits.fp[0], sfp->bits.fp[1]));
 	
 }
 
@@ -223,13 +223,13 @@ dfloat_unmake(SFP sfp, int *sign, int *exp, MINT *m)
 {
 	int t = dfloat_classify(sfp);
 
-	SD(("dfloat_unmake1: fp %08x %08x\n", sfp->fp[0], sfp->fp[1]));
-	*sign = (sfp->fp[0] >> 15) & 1;
-	*exp = ((sfp->fp[0] >> 7) & 0xff) - fpi_dfloat.bias;
-	minit(m, sfp->fp[1] >> 16);
-	m->val[1] = sfp->fp[1];
-	m->val[2] = (sfp->fp[0] >> 16);
-	m->val[3] = (sfp->fp[0] & 0x7f) | (1 << 7);
+	SD(("dfloat_unmake1: fp %08x %08x\n", sfp->bits.fp[0], sfp->bits.fp[1]));
+	*sign = (sfp->bits.fp[0] >> 15) & 1;
+	*exp = ((sfp->bits.fp[0] >> 7) & 0xff) - fpi_dfloat.bias;
+	minit(m, sfp->bits.fp[1] >> 16);
+	m->val[1] = sfp->bits.fp[1];
+	m->val[2] = (sfp->bits.fp[0] >> 16);
+	m->val[3] = (sfp->bits.fp[0] & 0x7f) | (1 << 7);
 	m->len = 4;
 	SD(("dfloat_unmake2: typ %s sign %d exp %d M 0x%04x%04x %04x%04x\n",
 	    sftyp[t], *sign, *exp, m->val[3], m->val[2], m->val[1], m->val[0]));
@@ -266,14 +266,14 @@ FPI fpi_binary128 = { 113,   1-16383-113+1,
 #endif
 
 #ifdef USE_IEEEFP_32
-#define	IEEEFP_32_ISINF(x)	(((x)->fp[0] & 0x7fffffff) == 0x7f800000)
-#define	IEEEFP_32_ISZERO(x)	(((x)->fp[0] & 0x7fffffff) == 0)
-#define	IEEEFP_32_ISNAN(x)	(((x)->fp[0] & 0x7fffffff) == 0x7fc00000)
+#define	IEEEFP_32_ISINF(x)	(((x)->bits.fp[0] & 0x7fffffff) == 0x7f800000)
+#define	IEEEFP_32_ISZERO(x)	(((x)->bits.fp[0] & 0x7fffffff) == 0)
+#define	IEEEFP_32_ISNAN(x)	(((x)->bits.fp[0] & 0x7fffffff) == 0x7fc00000)
 
 static int
 ieee32_classify(SFP sfp)
 {
-	uint32_t val = sfp->fp[0] & 0x7fffffff;
+	uint32_t val = sfp->bits.fp[0] & 0x7fffffff;
 
 	if (val == 0x7f800000)
 		return SOFT_INFINITE;
@@ -289,7 +289,7 @@ ieee32_classify(SFP sfp)
 static void
 ieee32_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 {
-	sfp->fp[0] = (sign << 31);
+	sfp->bits.fp[0] = (sign << 31);
 
 	SD(("ieee32_make: typ %s sign %d exp %d M 0x%04x%04x %04x%04x\n",
 	   sftyp[typ], sign, exp, m->val[3], m->val[2], m->val[1], m->val[0]));
@@ -302,21 +302,21 @@ ieee32_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 	case SOFT_ZERO:
 		break;
 	case SOFT_INFINITE:
-		sfp->fp[0] |= 0x7f800000;
+		sfp->bits.fp[0] |= 0x7f800000;
 		break;
 	case SOFT_NAN:
-		sfp->fp[0] |= 0x7fc00000;
+		sfp->bits.fp[0] |= 0x7fc00000;
 		break;
 	case SOFT_NORMAL:
 		exp += (fpi_binary32.bias-1);
-		sfp->fp[0] |= (uint32_t)(exp & 0xff) << 23;
-		sfp->fp[0] += (((uint32_t)m->val[1] << 16) | m->val[0]);
+		sfp->bits.fp[0] |= (uint32_t)(exp & 0xff) << 23;
+		sfp->bits.fp[0] += (((uint32_t)m->val[1] << 16) | m->val[0]);
 		break;
 	case SOFT_SUBNORMAL:
-		sfp->fp[0] |= ((uint32_t)m->val[1] << 16) | m->val[0];
+		sfp->bits.fp[0] |= ((uint32_t)m->val[1] << 16) | m->val[0];
 		break;
 	}
-	SD(("ieee32_make3: fp %08x\n", sfp->fp[0]));
+	SD(("ieee32_make3: fp %08x\n", sfp->bits.fp[0]));
 	
 }
 
@@ -325,10 +325,10 @@ ieee32_unmake(SFP sfp, int *sign, int *exp, MINT *m)
 {
 	int t, v = ieee32_classify(sfp);
 
-	*sign = (sfp->fp[0] >> 31) & 1;
-	*exp = ((sfp->fp[0] >> 23) & 0xff) - fpi_binary32.bias;
-	minit(m, sfp->fp[0]);
-	m->val[1] = ((sfp->fp[0] >> 16) & 0x7f);
+	*sign = (sfp->bits.fp[0] >> 31) & 1;
+	*exp = ((sfp->bits.fp[0] >> 23) & 0xff) - fpi_binary32.bias;
+	minit(m, sfp->bits.fp[0]);
+	m->val[1] = ((sfp->bits.fp[0] >> 16) & 0x7f);
 	m->len = 2;
 	if (v == SOFT_SUBNORMAL) {
 		v = SOFT_NORMAL;
@@ -358,16 +358,16 @@ FPI fpi_binary32 = {
 #endif
 
 #ifdef USE_IEEEFP_64
-#define	IEEEFP_64_ISINF(x) ((((x)->fp[1] & 0x7fffffff) == 0x7ff00000) && \
-	    (x)->fp[0] == 0)
-#define	IEEEFP_64_ISZERO(x) ((((x)->fp[1] & 0x7fffffff) == 0) && (x)->fp[0] == 0)
-#define	IEEEFP_64_ISNAN(x) ((((x)->fp[1] & 0x7fffffff) == 0x7ff80000) && \
-	    (x)->fp[0] == 0)
+#define	IEEEFP_64_ISINF(x) ((((x)->bits.fp[1] & 0x7fffffff) == 0x7ff00000) && \
+	    (x)->bits.fp[0] == 0)
+#define	IEEEFP_64_ISZERO(x) ((((x)->bits.fp[1] & 0x7fffffff) == 0) && (x)->bits.fp[0] == 0)
+#define	IEEEFP_64_ISNAN(x) ((((x)->bits.fp[1] & 0x7fffffff) == 0x7ff80000) && \
+	    (x)->bits.fp[0] == 0)
 
 static int
 ieee64_classify(SFP sfp)
 {
-	int e = sfp->fp[1] & 0x7ff00000;
+	int e = sfp->bits.fp[1] & 0x7ff00000;
 
 	if (IEEEFP_64_ISINF(sfp))
 		return SOFT_INFINITE;
@@ -385,12 +385,12 @@ ieee64_unmake(SFP sfp, int *sign, int *exp, MINT *m)
 {
 	int t, v = ieee64_classify(sfp);
 
-	*sign = (sfp->fp[1] >> 31) & 1;
-	*exp = ((sfp->fp[1] >> 20) & 0x7ff) - fpi_binary64.bias;
-	minit(m, sfp->fp[0]);
-	m->val[1] = (sfp->fp[0] >> 16);
-	m->val[2] = sfp->fp[1];
-	m->val[3] = ((sfp->fp[1] >> 16) & 0x0f);
+	*sign = (sfp->bits.fp[1] >> 31) & 1;
+	*exp = ((sfp->bits.fp[1] >> 20) & 0x7ff) - fpi_binary64.bias;
+	minit(m, sfp->bits.fp[0]);
+	m->val[1] = (sfp->bits.fp[0] >> 16);
+	m->val[2] = sfp->bits.fp[1];
+	m->val[3] = ((sfp->bits.fp[1] >> 16) & 0x0f);
 	m->len = 4;
 	if (v == SOFT_SUBNORMAL) {
 		v = SOFT_NORMAL;
@@ -405,8 +405,8 @@ ieee64_unmake(SFP sfp, int *sign, int *exp, MINT *m)
 static void
 ieee64_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 {
-	sfp->fp[0] = 0;
-	sfp->fp[1] = (sign << 31);
+	sfp->bits.fp[0] = 0;
+	sfp->bits.fp[1] = (sign << 31);
 
 	SD(("ieee64_make: typ %s sign %d exp %d M 0x%04x%04x %04x%04x\n",
 	   sftyp[typ], sign, exp, m->val[3], m->val[2], m->val[1], m->val[0]));
@@ -420,23 +420,23 @@ ieee64_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 	case SOFT_ZERO:
 		break;
 	case SOFT_INFINITE:
-		sfp->fp[1] |= 0x7ff00000;
+		sfp->bits.fp[1] |= 0x7ff00000;
 		break;
 	case SOFT_NAN:
-		sfp->fp[1] |= 0x7ff80000;
+		sfp->bits.fp[1] |= 0x7ff80000;
 		break;
 	case SOFT_NORMAL:
 		exp += (fpi_binary64.bias-1);
-		sfp->fp[0] = ((uint32_t)m->val[1] << 16) | m->val[0];
-		sfp->fp[1] |= ((uint32_t)m->val[3] << 16) | m->val[2];
-		sfp->fp[1] += (uint32_t)(exp & 0x7ff) << 20;
+		sfp->bits.fp[0] = ((uint32_t)m->val[1] << 16) | m->val[0];
+		sfp->bits.fp[1] |= ((uint32_t)m->val[3] << 16) | m->val[2];
+		sfp->bits.fp[1] += (uint32_t)(exp & 0x7ff) << 20;
 		break;
 	case SOFT_SUBNORMAL:
-		sfp->fp[0] = ((uint32_t)m->val[1] << 16) | m->val[0];
-		sfp->fp[1] |= ((uint32_t)m->val[3] << 16) | m->val[2];
+		sfp->bits.fp[0] = ((uint32_t)m->val[1] << 16) | m->val[0];
+		sfp->bits.fp[1] |= ((uint32_t)m->val[3] << 16) | m->val[2];
 		break;
 	}
-	SD(("ieee64_make3: fp %08x %08x\n", sfp->fp[1], sfp->fp[0]));
+	SD(("ieee64_make3: fp %08x %08x\n", sfp->bits.fp[1], sfp->bits.fp[0]));
 }
 
 FPI fpi_binary64 = {
@@ -457,17 +457,17 @@ FPI fpi_binary64 = {
 #endif
 
 #ifdef USE_IEEEFP_X80
-#define	IEEEFP_X80_ISINF(x) ((((x)->fp[2] & 0x7fff) == 0x7fff) && \
-	((x)->fp[1] == 0x80000000) && (x)->fp[0] == 0)
-#define	IEEEFP_X80_ISZERO(x) ((((x)->fp[2] & 0x7fff) == 0) && \
-	((x)->fp[1] | (x)->fp[0]) == 0)
-#define	IEEEFP_X80_ISNAN(x) ((((x)->fp[2] & 0x7fff) == 0x7fff) && \
-	(((x)->fp[1] != 0x80000000) || (x)->fp[0] == 0))
+#define	IEEEFP_X80_ISINF(x) ((((x)->bits.fp[2] & 0x7fff) == 0x7fff) && \
+	((x)->bits.fp[1] == 0x80000000) && (x)->bits.fp[0] == 0)
+#define	IEEEFP_X80_ISZERO(x) ((((x)->bits.fp[2] & 0x7fff) == 0) && \
+	((x)->bits.fp[1] | (x)->bits.fp[0]) == 0)
+#define	IEEEFP_X80_ISNAN(x) ((((x)->bits.fp[2] & 0x7fff) == 0x7fff) && \
+	(((x)->bits.fp[1] != 0x80000000) || (x)->bits.fp[0] == 0))
 
 static int
 ieeex80_classify(SFP sfp)
 {
-	short val = sfp->fp[2] & 0x7fff;
+	short val = sfp->bits.fp[2] & 0x7fff;
 
 	if (IEEEFP_X80_ISINF(sfp))
 		return SOFT_INFINITE;
@@ -483,8 +483,8 @@ ieeex80_classify(SFP sfp)
 static void
 ieeex80_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 {
-	sfp->fp[0] = sfp->fp[1] = 0;
-	sfp->fp[2] = (sign << 15);
+	sfp->bits.fp[0] = sfp->bits.fp[1] = 0;
+	sfp->bits.fp[2] = (sign << 15);
 
 	SD(("ieeex80_make: typ %s sign %d exp %d M 0x%04x%04x %04x%04x\n",
 	   sftyp[typ], sign, exp, m->val[3], m->val[2], m->val[1], m->val[0]));
@@ -499,27 +499,27 @@ ieeex80_make(SFP sfp, int typ, int sign, int exp, MINT *m)
 	case SOFT_ZERO:
 		break;
 	case SOFT_INFINITE:
-		sfp->fp[1] = 0x80000000;
-		sfp->fp[2] |= 0x7fff;
+		sfp->bits.fp[1] = 0x80000000;
+		sfp->bits.fp[2] |= 0x7fff;
 		break;
 	case SOFT_NAN:
-		sfp->fp[1] = 0xc0000000;
-		sfp->fp[2] |= 0x7fff;
+		sfp->bits.fp[1] = 0xc0000000;
+		sfp->bits.fp[2] |= 0x7fff;
 		break;
 	case SOFT_NORMAL:
 		exp += fpi_binaryx80.bias;
-		sfp->fp[0] = ((uint32_t)m->val[1] << 16) | m->val[0];
-		sfp->fp[1] = ((uint32_t)m->val[3] << 16) | m->val[2];
-		sfp->fp[2] |= (uint32_t)(exp & 0x7fff);
+		sfp->bits.fp[0] = ((uint32_t)m->val[1] << 16) | m->val[0];
+		sfp->bits.fp[1] = ((uint32_t)m->val[3] << 16) | m->val[2];
+		sfp->bits.fp[2] |= (uint32_t)(exp & 0x7fff);
 		if (m->len ==5 && m->val[4])
-			sfp->fp[2]++;
+			sfp->bits.fp[2]++;
 		break;
 	case SOFT_SUBNORMAL:
-		sfp->fp[0] = ((uint32_t)m->val[1] << 16) | m->val[0];
-		sfp->fp[1] = ((uint32_t)m->val[3] << 16) | m->val[2];
+		sfp->bits.fp[0] = ((uint32_t)m->val[1] << 16) | m->val[0];
+		sfp->bits.fp[1] = ((uint32_t)m->val[3] << 16) | m->val[2];
 		break;
 	}
-	SD(("ieeex80_make3: fp %04x %08x %08x\n", sfp->fp[2], sfp->fp[1], sfp->fp[0]));
+	SD(("ieeex80_make3: fp %04x %08x %08x\n", sfp->bits.fp[2], sfp->bits.fp[1], sfp->bits.fp[0]));
 }
 
 
@@ -529,13 +529,13 @@ ieeex80_unmake(SFP sfp, int *sign, int *exp, MINT *m)
 	int t, v = ieeex80_classify(sfp);
 
 	SD(("ieeex80_unmake: %s %04x %08x %08x\n", 
-	    sftyp[v], sfp->fp[2], sfp->fp[1], sfp->fp[0]));
-	*sign = (sfp->fp[2] >> 15) & 1;
-	*exp = (sfp->fp[2] & 0x7fff) - fpi_binaryx80.bias;
-	minit(m, sfp->fp[0]);
-	m->val[1] = (sfp->fp[0] >> 16);
-	m->val[2] = sfp->fp[1];
-	m->val[3] = (sfp->fp[1] >> 16);
+	    sftyp[v], sfp->bits.fp[2], sfp->bits.fp[1], sfp->bits.fp[0]));
+	*sign = (sfp->bits.fp[2] >> 15) & 1;
+	*exp = (sfp->bits.fp[2] & 0x7fff) - fpi_binaryx80.bias;
+	minit(m, sfp->bits.fp[0]);
+	m->val[1] = (sfp->bits.fp[0] >> 16);
+	m->val[2] = sfp->bits.fp[1];
+	m->val[3] = (sfp->bits.fp[1] >> 16);
 	m->len = 4;
 	if (v == SOFT_SUBNORMAL) {
 		v = SOFT_NORMAL;
@@ -755,8 +755,8 @@ soft_int2fp(SFP rv, CONSZ l, TWORD f, TWORD t)
 		dl = ISUNSIGNED(f) ? (long double)(U_CONSZ)(debl) :
 		    (long double)(CONSZ)(debl);
 		dl = t == FLOAT ? (float)dl : t == DOUBLE ? (double)dl : dl;
-		if (dl != rv->debugfp)
-			fpwarn("soft_int2fp", rv->debugfp, dl);
+		if (dl != rv->bits.debugfp)
+			fpwarn("soft_int2fp", rv->bits.debugfp, dl);
 	}
 #endif
 }
@@ -779,10 +779,10 @@ soft_fp2fp(SFP sfp, TWORD t)
 	LDBLPTR->make(&rv, c, s, e, &m);
 
 #ifdef DEBUGFP
-	{ long double l = (t == DOUBLE ? (double)sfp->debugfp :
-	    (t == FLOAT ? (float)sfp->debugfp : sfp->debugfp));
-	if (memcmp(&l, &rv.debugfp, SZLD))
-		fpwarn("soft_fp2fp", rv.debugfp, l);
+	{ long double l = (t == DOUBLE ? (double)sfp->bits.debugfp :
+	    (t == FLOAT ? (float)sfp->bits.debugfp : sfp->bits.debugfp));
+	if (memcmp(&l, &rv.bits.debugfp, SZLD))
+		fpwarn("soft_fp2fp", rv.bits.debugfp, l);
 	}
 #endif
 	*sfp = rv;
@@ -853,14 +853,14 @@ soft_fp2int(SFP sfp, TWORD t)
 	}
 
 #ifdef notdef /* cannot runtime check conversion */
-	if (!ovf) { uint64_t u = (uint64_t)sfp->debugfp;
-	  int64_t ss = (int64_t)sfp->debugfp;
+	if (!ovf) { uint64_t u = (uint64_t)sfp->bits.debugfp;
+	  int64_t ss = (int64_t)sfp->bits.debugfp;
 		if (ISUNSIGNED(t)) {
 			if (u != (U_CONSZ)rv)
-				fpwarn("soft_fp2int:u", 0.0, sfp->debugfp);
+				fpwarn("soft_fp2int:u", 0.0, sfp->bits.debugfp);
 		} else {
 			if (ss != (int64_t)rv)
-				fpwarn("soft_fp2int:s", 0.0, sfp->debugfp);
+				fpwarn("soft_fp2int:s", 0.0, sfp->bits.debugfp);
 		}
 	}
 #endif
@@ -1101,8 +1101,8 @@ soft_isz(SFP sfp)
 {
 	int r = LDBLPTR->classify(sfp) == SOFT_ZERO;
 #ifdef DEBUGFP
-	if ((sfp->debugfp == 0.0 && r == 0) || (sfp->debugfp != 0.0 && r == 1))
-		fpwarn("soft_isz", sfp->debugfp, (long double)r);
+	if ((sfp->bits.debugfp == 0.0 && r == 0) || (sfp->bits.debugfp != 0.0 && r == 1))
+		fpwarn("soft_isz", sfp->bits.debugfp, (long double)r);
 #endif
 	return r;
 }
@@ -1259,7 +1259,16 @@ decbig(char *str, MINT *mmant, MINT *mexp)
 
 	while ((ch = *str++)) {
 		switch (ch) {
-		case '0' ... '9':
+		case '0':
+		case '1':
+		case '2':
+		case '3':
+		case '4':
+		case '5':
+		case '6':
+		case '7':
+		case '8':
+		case '9':
 			mult(mmant, &ten, &b);
 			minit(&ind, ch - '0');
 			madd(&b, &ind, mmant);
@@ -1327,13 +1336,32 @@ hexbig(char *str, MINT *mmant, MINT *mexp)
 
 	while ((ch = *str++)) {
 		switch (ch) {
-		case 'a' ... 'f':
+		case 'a':
+		case 'b':
+		case 'c':
+		case 'd':
+		case 'e':
+		case 'f':
 			ch -= ('a' - 'A');
 			/* FALLTHROUGH */
-		case 'A' ... 'F':
+		case 'A':
+		case 'B':
+		case 'C':
+		case 'D':
+		case 'E':
+		case 'F':
 			ch -= ('A' - '9' - 1);
 			/* FALLTHROUGH */
-		case '0' ... '9':
+		case '0':
+		case '1':
+		case '2':
+		case '3':
+		case '4':
+		case '5':
+		case '6':
+		case '7':
+		case '8':
+		case '9':
 			mshl(mmant, 4);
 			mmant->val[0] |= (ch - '0');
 			if (gotdot)
@@ -1498,8 +1526,8 @@ soft_huge_val(SFP sfp)
 	LDBLPTR->make(sfp, SOFT_INFINITE, 0, 0, &a);
 
 #if defined(DEBUGFP) && defined(__builtin_huge_vall)
-	if (sfp->debugfp != __builtin_huge_vall())
-		fpwarn("soft_huge_val", sfp->debugfp, __builtin_huge_vall());
+	if (sfp->bits.debugfp != __builtin_huge_vall())
+		fpwarn("soft_huge_val", sfp->bits.debugfp, __builtin_huge_vall());
 #endif
 }
 
@@ -1525,15 +1553,15 @@ soft_toush(SFP sfp, TWORD t, int *nbits)
 	MINTDECL(mant);
 
 #ifdef DEBUGFP
-	SD(("soft_toush: sfp %Lf %La t %d\n", sfp->debugfp, sfp->debugfp, t));
+	SD(("soft_toush: sfp %Lf %La t %d\n", sfp->bits.debugfp, sfp->bits.debugfp, t));
 #endif
 #if (SZLDOUBLE > 64)
-	SD(("soft_toushLD: %x %x %x\n", sfp->fp[2], sfp->fp[1], sfp->fp[0]));
+	SD(("soft_toushLD: %x %x %x\n", sfp->bits.fp[2], sfp->bits.fp[1], sfp->bits.fp[0]));
 #endif
 #ifdef DEBUGFP
 	if (sfdebug) {
 	union { double d; int i[2]; } di;
-	di.d = sfp->debugfp;
+	di.d = sfp->bits.debugfp;
 	printf("soft_toush-D: d %08x %08x\n", di.i[1], di.i[0]);
 	}
 #endif
@@ -1550,18 +1578,18 @@ soft_toush(SFP sfp, TWORD t, int *nbits)
 	    t == DOUBLE ? (double)sfp2ld(sfp) : (long double)sfp2ld(sfp));
 	ldf = ldt;
 	ldd = ldt;
-	if (t == FLOAT && memcmp(&ldf, &sf.debugfp, sizeof(float))) {
+	if (t == FLOAT && memcmp(&ldf, &sf.bits.debugfp, sizeof(float))) {
 		fpwarn("soft_toush2", ldf, ldt);
 	}
-	if (t == DOUBLE && memcmp(&ldd, &sf.debugfp, sizeof(double))) {
+	if (t == DOUBLE && memcmp(&ldd, &sf.bits.debugfp, sizeof(double))) {
 		fpwarn("soft_toush3", ldd, ldt);
 	}
-	if (t == LDOUBLE && memcmp(&ldt, &sf.debugfp, SZLD))
-		fpwarn("soft_toush4", (long double)sf.debugfp, ldt);
+	if (t == LDOUBLE && memcmp(&ldt, &sf.bits.debugfp, SZLD))
+		fpwarn("soft_toush4", (long double)sf.bits.debugfp, ldt);
 	}
 #endif
 	*nbits = fpis[MKSF(t)]->storage;
-	return sf.fp;
+	return sf.bits.fp;
 }
 
 #ifdef DEBUGFP

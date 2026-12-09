@@ -37,6 +37,11 @@
  * Machine-dependent defines for both passes.
  */
 
+/* Select the MIPSpro backend when cross-building for IRIX. */
+#if defined(os_irix) && !defined(__sgi)
+#define __sgi 1
+#endif
+
 #if defined(os_netbsd) || defined(os_litebsd) || defined(os_openbsd)
 #define USE_GAS
 #endif
