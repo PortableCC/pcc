@@ -73,7 +73,7 @@ typedef struct node {
 	TWORD	n_qual;
 	int	n_su;
 	union {
-		char *	_name;
+		struct { char *_name; } n_s;
 		int	_label;
 #ifdef LANG_CXX
 		union	dimfun *_df;
@@ -112,7 +112,7 @@ typedef struct node {
 	} n_f;
 } NODE;
 
-#define	n_name	n_5._name
+#define	n_name	n_5.n_s._name
 #define	n_df	n_5._df
 #define	n_label	n_5._label
 

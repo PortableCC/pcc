@@ -37,8 +37,10 @@
 #ifndef MKEXT
 #include "external.h"
 #else
+#include <limits.h>
 typedef unsigned int bittype; /* XXX - for basicblock */
-#define	BIT2BYTE(a)	(((a) + 31) / 32)
+#define NUMBITS		(sizeof(bittype) * CHAR_BIT)
+#define BIT2BYTE(bits)	((((bits) + NUMBITS - 1) / NUMBITS) * sizeof(bittype))
 #endif
 #include "manifest.h"
 

@@ -273,9 +273,9 @@ struct flt;
 typedef struct p1node {
 	int	n_op;
 	union {
-		struct	tdef n_td[1];
-		struct { int pad[3]; char *_name; } n_5;
-	};
+		struct	tdef _td[1];
+		struct { int pad[3]; char *_name; } n_s;
+	} n_5;
 	struct attr *n_ap;
 	union {
 		struct {
@@ -297,6 +297,7 @@ typedef struct p1node {
 #define slval(p,v)	((p)->n_f.n_u.n_l._val = (v))
 #define	n_ccon		n_f._ccon
 #define	n_scon		n_f._scon
+#define	n_td		n_5._td
 #define	ptype		n_td->type
 #define	pqual		n_td->qual
 #define	pdf		n_td->df
@@ -863,7 +864,7 @@ struct rdef {
 	union {
 		P1ND *p;	/* set by target code */
 		struct attr *ap; /* set by common code */
-	};
+	} u;
 	int rtp[2];		/* set by target code */
 	int reg[2];		/* set by target code */
 	int off[2];		/* set by target code */

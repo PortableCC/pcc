@@ -362,12 +362,12 @@ ninval(CONSZ off, int fsz, NODE *p)
 		break;
 #ifndef LANG_CXX
 	case FLOAT:
-		printf("%o ; %o\n", sfp->fp[0] & 0xffff, sfp->fp[0] >> 16);
+		printf("%o ; %o\n", sfp->bits.fp[0] & 0xffff, sfp->bits.fp[0] >> 16);
 		break;
 	case LDOUBLE:
 	case DOUBLE:
-		printf("%o ; %o ; %o ; %o\n", sfp->fp[0] & 0xffff,
-		    sfp->fp[0] >> 16, sfp->fp[1] & 0xffff, sfp->fp[1] >> 16);
+		printf("%o ; %o ; %o ; %o\n", sfp->bits.fp[0] & 0xffff,
+		    sfp->bits.fp[0] >> 16, sfp->bits.fp[1] & 0xffff, sfp->bits.fp[1] >> 16);
 		break;
 #endif
 	default:

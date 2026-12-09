@@ -108,6 +108,14 @@ case "$target_os" in
 	esac
 	;;
 
+    irix6*)
+	targos=irix
+	abi=elf
+	case "$target_cpu" in
+	    mips|mips64) targmach=mips64 endian=big ;;
+	esac
+	;;
+
     linux*)
 	targos=linux
 	abi=elf
@@ -324,6 +332,9 @@ case "$host_os" in
 	;;
     freebsd*)
         hostos=freebsd
+	;;
+    irix6*)
+	hostos=irix
 	;;
     linux*)
 	ADD_CPPFLAGS="$ADD_CPPFLAGS -D_DEFAULT_SOURCE"
@@ -692,7 +703,7 @@ AC_HEADER_SYS_WAIT
 ##  AC_FUNC_STRTOD
 # AC_FUNC_VPRINTF
 # AC_CHECK_FUNCS([memset strchr strdup strrchr strtol])
-AC_CHECK_FUNCS([strtold vsnprintf snprintf mkstemp strlcat strlcpy getopt ffs vfork fgetln])
+AC_CHECK_FUNCS([strtold vsnprintf snprintf mkstemp strlcat strlcpy getopt ffs vfork fgetln getline])
 AC_FUNC_ALLOCA
 AC_CHECK_LIB([m],[lroundl])
 AC_CHECK_FUNCS([lroundl])

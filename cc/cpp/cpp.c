@@ -2565,7 +2565,7 @@ addblock(register int sz)
  * Tiny subset of define().
  */
 static void
-pdef(char *name, char *rep)
+pdef(const char *name, const char *rep)
 {
 	struct symtab *sp;
 
@@ -2579,6 +2579,25 @@ pdef(char *name, char *rep)
 		printf("#define %s %s\n", name, rep);
 }
 
+static void
+pdefargs(const char *const *args)
+{
+	for (; *args; args++) {
+		const char *name = *args + 2;	/* skip -D */
+		const char *value = strchr(name, '=');
+
+		if (value) {
+			size_t len = value - name;
+			char *copy = xmalloc(len + 1);
+
+			memcpy(copy, name, len);
+			copy[len] = 0;
+			pdef(copy, value + 1);
+		} else
+			pdef(name, "1");
+	}
+}
+
 /*
  * Setup all predefined macros.
  * This was earlier given as arguments to cpp by cc, but that caused
@@ -2587,10 +2606,8 @@ pdef(char *name, char *rep)
 static void
 setup_predef(FILE *fp)
 {
-	static char *cppadd[] = CPPADD;
-	static char *cppmdadd[] = CPPMDADD;
-	int i;
-	char *s;
+	static const char *const cppadd[] = CPPADD;
+	static const char *const cppmdadd[] = CPPMDADD;
 
 	fseek(mfp, 0, SEEK_END);
 
@@ -2646,16 +2663,8 @@ setup_predef(FILE *fp)
 
 	if (tflag == 0)
 		pdef("__STDC__", "1");
-	for (i = 0; cppadd[i]; i++) {
-		if ((s = strchr(cppadd[i], '=')) != NULL)
-			*s++ = 0;
-		pdef(&cppadd[i][2], s ? s : "1");
-	}
-	for (i = 0; cppmdadd[i]; i++) {
-		if ((s = strchr(cppmdadd[i], '=')) != NULL)
-			*s++ = 0;
-		pdef(&cppmdadd[i][2], s ? s : "1");
-	}
+	pdefargs(cppadd);
+	pdefargs(cppmdadd);
 	pdef("__PCC__", MKS(PCC_MAJOR));
 	pdef("__PCC_MINOR__", MKS(PCC_MINOR));
 	pdef("__PCC_MINORMINOR__", MKS(PCC_MINORMINOR));

@@ -43,7 +43,7 @@ typedef struct softfloat {
 #ifdef DEBUGFP
 		long double debugfp;
 #endif
-	};
+	} bits;
 } SF;
 typedef SF *SFP;
 
