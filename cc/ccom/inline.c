@@ -254,12 +254,12 @@ inline_end(void)
 	if (sdebug)printip(&cifun->shead);
 	isinlining = 0;
 
-	if (xgnu89 && svclass == SNULL)
+	if (cstd == SGNU89 && svclass == SNULL)
 		sp->sclass = EXTERN;
 
 #ifdef GCC_COMPAT
 	if (sp->sclass != STATIC &&
-	    (attr_find(sp->sap, GCC_ATYP_GNU_INLINE) || xgnu89)) {
+	    (attr_find(sp->sap, GCC_ATYP_GNU_INLINE) || cstd == SGNU89)) {
 		if (sp->sclass == EXTDEF)
 			sp->sclass = EXTERN;
 		else

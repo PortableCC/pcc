@@ -312,7 +312,6 @@ int	Xflag;
 int	nostartfiles, Bstatic, shared;
 int	nostdinc, nostdlib;
 int	pthreads;
-int	xgnu89, xgnu99, c89defs, c99defs, c11defs;
 int 	ascpp;
 #ifdef CHAR_UNSIGNED
 int	xuchar = 1;
@@ -322,7 +321,6 @@ int	xuchar = 0;
 int	cxxflag;
 int	cppflag;
 int	printprogname, printfilename, printsearchdirs;
-enum { SC11, STRAD, SC89, SGNU89, SC99, SGNU99 } cstd;
 
 #ifdef SOFTFLOAT
 int	softfloat = 1;
@@ -418,6 +416,43 @@ struct Wflags {
 #define PCC_PTRDIFF_TYPE "long int"
 #endif
 
+enum { STRAD, SC89, SGNU89, SC99, SGNU99, SC11, SGNU11, };
+char *sname[] = { "trad", "c89", "gnu89", "c99", "gnu99", "c11", "gnu11", };
+
+struct cstds {
+	char *name;
+	int std;
+} cstds[] = {
+	{ "c89", SC89 },
+	{ "gnu89", SGNU89 },
+	{ "c99", SC99 },
+	{ "gnu99", SGNU99 },
+	{ "gnu9x", SGNU99 },
+	{ "c11", SC11 },
+	{ "c1x", SC11 },
+	{ "c17", SC11 },
+	{ "c18", SC11 },
+	{ "gnu11", SGNU11 },
+	{ "gnu1x", SGNU11 },
+	{ "gnu17", SGNU11 },
+	{ "gnu18", SGNU11 },
+	{ NULL },
+};
+int cstd = SC99;	/* default */
+
+static void
+getcstd(char *std)
+{
+	struct cstds *s;
+
+	for (s = cstds; s->name; s++)
+		if (strcmp(std, s->name) == 0)
+			break;
+
+	if (s->name == NULL)
+		oerror(std);
+	cstd = s->std;
+}
 
 struct strlist preprocessor_flags;
 struct strlist depflags;
@@ -564,7 +599,7 @@ main(int argc, char *argv[])
 
 		case 'a':	/* only -ansi switch for now */
 			if (match(argp, "-ansi"))
-				cstd = SC89;
+				getcstd("c89");
 			else
 				oerror(argp);
 			break;
@@ -809,19 +844,7 @@ main(int argc, char *argv[])
 				strlist_append(&middle_linker_flags,
 				    "-Bsymbolic");
 			} else if (strncmp(argp, "-std=", 5) == 0) {
-				if (strcmp(&argp[5], "c11") == 0)
-					cstd = SC11;
-				else if (strcmp(&argp[5], "gnu99") == 0 ||
-				    strcmp(&argp[5], "gnu9x") == 0)
-					cstd = SGNU99;
-				else if (strcmp(&argp[5], "c89") == 0)
-					cstd = SC89;
-				else if (strcmp(&argp[5], "gnu89") == 0)
-					cstd = SGNU89;
-				else if (strcmp(&argp[5], "c99") == 0)
-					cstd = SC99;
-				else
-					oerror(argp);
+				getcstd(&argp[5]);
 			} else if (match(argp, "-s")) {
 				strlist_append(&middle_linker_flags, argp);
 		 	} else
@@ -995,14 +1018,16 @@ main(int argc, char *argv[])
 		errorx(8,"-t only allowed fi -E given");
 
 	/* Correct C standard */
+#if 0
 	switch (cstd) {
 	case STRAD: break;
-	case SC89: c89defs = 1; break;
-	case SGNU89: xgnu89 = c89defs = 1; break;
-	case SC99: c89defs = c99defs = 1; break;
-	case SGNU99: c89defs = c99defs = xgnu99 = 1; break;
-	case SC11: c89defs = c11defs = 1; break;
+	case SC89: break;
+	case SGNU89: xgnu89 = 1; break;
+	case SC99: c99defs = 1; break;
+	case SGNU99: c99defs = xgnu99 = 1; break;
+	case SC11: c11defs = 1; break;
 	}
+#endif
 
 	if (ninput == 0 && !(printprogname || printfilename || printsearchdirs))
 		errorx(8, "no input files");
@@ -1760,8 +1785,6 @@ struct flgcheck {
 	char *def;
 } cppflgcheck[] = {
 	{ &vflag, 1, "-v" },
-	{ &c99defs, 1, "-D__STDC_VERSION__=199901L" },
-	{ &c11defs, 1, "-D__STDC_VERSION__=201112L" },
 	{ &freestanding, 1, "-D__STDC_HOSTED__=0" },
 	{ &freestanding, 0, "-D__STDC_HOSTED__=1" },
 	{ &cxxflag, 1, "-D__cplusplus" },
@@ -1875,8 +1898,11 @@ setup_cpp_flags(void)
 
 	for (i = 0; gcppflags[i]; i++)
 		strlist_prepend(&preprocessor_flags, gcppflags[i]);
-	strlist_prepend(&preprocessor_flags, xgnu89 ?
-	    "-D__GNUC_GNU_INLINE__" : "-D__GNUC_STDC_INLINE__");
+	if (cstd != STRAD) {
+		char buf[20];
+		snprintf(buf, sizeof buf, "-std=%s", sname[cstd]);
+		strlist_prepend(&preprocessor_flags, buf);
+	}
 
 	cksetflags(cppflgcheck, &preprocessor_flags, 'p');
 
@@ -1915,8 +1941,6 @@ struct flgcheck ccomflgcheck[] = {
 	{ &freestanding, 1, "-ffreestanding" },
 	{ &pgflag, 1, "-p" },
 	{ &gflag, 1, "-g" },
-	{ &xgnu89, 1, "-xgnu89" },
-	{ &xgnu99, 1, "-xgnu99" },
 	{ &xuchar, 1, "-xuchar" },
 #if !defined(os_sunos) && !defined(mach_i386)
 	{ &vflag, 1, "-v" },
@@ -1936,8 +1960,13 @@ struct flgcheck ccomflgcheck[] = {
 void
 setup_ccom_flags(void)
 {
+	char buf[20];
 
 	cksetflags(ccomflgcheck, &compiler_flags, 'a');
+	if (cstd != STRAD) {
+		snprintf(buf, sizeof buf, "-std=%s", sname[cstd]);
+		strlist_prepend(&compiler_flags, buf);
+	}
 }
 
 int one = 1;

@@ -126,6 +126,8 @@ int	flslvl;
 int	elflvl;
 int	elslvl;
 
+enum { STRAD, SC89, SGNU89, SC99, SGNU99, SC11, SGNU11, } cstd = SC99;
+
 /*
  * Macro replacement list syntax:
  * - For object-type macros, replacement strings are stored as-is.
@@ -175,6 +177,7 @@ static usch *chkfile(const char *n1, const char *n2);
 static usch *addname(const usch *str);
 static void *addblock(int sz);
 static void setup_predef(FILE *);
+static void sflags(char *);
 
 int
 main(int argc, char **argv)
@@ -210,7 +213,7 @@ main(int argc, char **argv)
 	if ((tfp = tmpfile()) == NULL)
 		error("temp file");
 
-	while ((ch = getopt(argc, argv, "ACD:d:EI:i:M:PS:tTU:Vvx:y:")) != -1) {
+	while ((ch = getopt(argc, argv, "ACD:d:EI:i:M:PS:s:tTU:Vvy:")) != -1) {
 		switch (ch) {
 		case 'A': /* assembler input */
 			Aflag++;
@@ -294,8 +297,13 @@ main(int argc, char **argv)
 			Pflag++;
 			break;
 
+		case 's':
+			sflags(optarg);
+			break;
+
 		case 't':
 			tflag = 1;
+			cstd = STRAD;
 			break;
 
 		case 'T':
@@ -2659,4 +2667,41 @@ setup_predef(FILE *fp)
 	pdef("__PCC__", MKS(PCC_MAJOR));
 	pdef("__PCC_MINOR__", MKS(PCC_MINOR));
 	pdef("__PCC_MINORMINOR__", MKS(PCC_MINORMINOR));
+
+	pdef(cstd == SGNU89 ?
+	    "__GNUC_GNU_INLINE__" : "__GNUC_STDC_INLINE__", "1");
+	if (cstd == SGNU99 || cstd == SC99)
+		pdef("__STDC_VERSION__", "199901L");
+	if (cstd == SGNU11 || cstd == SC11)
+		pdef("__STDC_VERSION__", "201112L");
+}
+
+struct cstds {
+	char *name;
+	int std;
+} cstds[] = {
+	{ "c89", SC89 },
+	{ "gnu89", SGNU89 },
+	{ "c99", SC99 },
+	{ "gnu99", SGNU99 },
+	{ "c11", SC11 },
+	{ "gnu11", SGNU11 },
+	{ NULL },
+};
+
+static void
+sflags(char *xs)
+{
+	struct cstds *cs = cstds;
+
+	if (strncmp(xs, "td=", 3))
+		goto err;
+
+	xs += 3;
+	for (cs = cstds; cs->name; cs++)
+		if (strcmp(xs, cs->name) == 0)
+			break;
+	if (cs->name == NULL)
+err:		error("bad -std flag '%s'", xs);
+	cstd = cs->std;
 }

@@ -215,9 +215,12 @@ extern	OFFSZ inoff;
 
 extern	int reached;
 extern	int isinlining;
-extern	int xinline, xgnu89, xgnu99;
+extern	int xinline;
 extern	int bdebug, ddebug, edebug, idebug, ndebug;
 extern	int odebug, pdebug, sdebug, tdebug, xdebug;
+
+enum cstd { STRAD, SC89, SGNU89, SC99, SGNU99, SC11, SGNU11, };
+extern enum cstd cstd;
 
 /* various labels */
 extern	int brklab;

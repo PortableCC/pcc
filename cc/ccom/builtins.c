@@ -1081,7 +1081,7 @@ builtin_init(void)
 	ddebug = 0;
 	for (i = 0; i < (int)(sizeof(bitable)/sizeof(bitable[0])); i++) {
 		bt = &bitable[i];
-		if ((bt->flags & BTGNUONLY) && xgnu99 == 0 && xgnu89 == 0)
+		if ((bt->flags & BTGNUONLY) && cstd != SGNU89 && cstd != SGNU99)
 			continue; /* not in c99 universe, at least for now */
 		sp = lookup(addname(bt->name), 0);
 		if (bt->rt == 0 && (bt->flags & BTNORVAL) == 0)

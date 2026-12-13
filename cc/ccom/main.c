@@ -45,10 +45,11 @@ int r2debug, s2debug, t2debug, u2debug, x2debug;
 int gflag, kflag;
 int pflag, sflag;
 int sspflag;
-int xscp, xssa, xtailcall, xtemps, xdeljumps, xdce, xinline, xccp, xgnu89, xgnu99;
+int xscp, xssa, xtailcall, xtemps, xdeljumps, xdce, xinline, xccp;
 int xuchar;
 int freestanding;
 char *prgname, *ftitle;
+enum cstd cstd = SC99;
 
 static void prtstats(void);
 
@@ -71,6 +72,38 @@ segvcatch(int a)
 	_exit(1);
 }
 
+struct cstds {
+	char *name;
+	int std;
+} cstds[] = {
+	{ "c89", SC89 },
+	{ "gnu89", SGNU89 },
+	{ "c99", SC99 },
+	{ "gnu99", SGNU99 },
+	{ "c11", SC11 },
+	{ "gnu11", SGNU11 },
+	{ NULL },
+};
+
+static void
+sflags(char *xs)
+{
+	struct cstds *cs = cstds;
+
+	if (strncmp(xs, "td=", 3))
+		goto err;
+
+	xs += 3;
+	for (cs = cstds; cs->name; cs++)
+		if (strcmp(xs, cs->name) == 0)
+			break;
+	if (cs->name == NULL) {
+err:		fprintf(stderr, "bad -std flag '%s'", xs);
+		usage();
+	}
+	cstd = cs->std;
+}
+
 static void
 xopt(char *str)
 {
@@ -90,10 +123,6 @@ xopt(char *str)
 		xccp++;
 	else if (strcmp(str, "scp") == 0)
 		xscp++;
-	else if (strcmp(str, "gnu89") == 0)
-		xgnu89++;
-	else if (strcmp(str, "gnu99") == 0)
-		xgnu99++;
 	else if (strcmp(str, "uchar") == 0)
 		xuchar++;
 	else {
@@ -146,7 +175,7 @@ main(int argc, char *argv[])
 
 	prgname = argv[0];
 
-	while ((ch = getopt(argc, argv, "OT:VW:X:Z:f:gkm:psvwx:")) != -1) {
+	while ((ch = getopt(argc, argv, "OT:VW:X:Z:f:gkm:ps:vwx:")) != -1) {
 		switch (ch) {
 #ifndef PASS2
 		case 'X':	/* pass1 debugging */
@@ -236,8 +265,8 @@ main(int argc, char *argv[])
 			++pflag;
 			break;
 
-		case 's': /* Statistics */
-			++sflag;
+		case 's':
+			sflags(optarg);
 			break;
 
 		case 'w': /* No warnings emitted */
