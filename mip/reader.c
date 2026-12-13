@@ -278,6 +278,7 @@ isuseless(NODE *n)
 	case STASG:
 	case STARG:
 	case STCLR:		/* block memory clear - has a side effect */
+	case SWITCH:
 		return 0;
 	default:
 		return 1;
@@ -1009,6 +1010,7 @@ again:	switch (o = p->n_op) {
 	case ER:
 	case LS:
 	case RS:
+	case SWITCH:
 		rv = findops(p, cookie);
 		break;
 
@@ -1496,6 +1498,10 @@ e2print(NODE *p, int down, int *a, int *b)
 	case XASM:
 	case XARG:
 		printf(" '%s'", p->n_name);
+		break;
+
+	case SWCASE:
+		printf(" case=%lld lbl=" LABFMT, getlval(p), regno(p));
 		break;
 
 	case ICON:

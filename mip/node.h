@@ -223,7 +223,9 @@ typedef struct node {
 #define	FUNARG	57
 #define	ADDROF	58
 #define	SWDISP	59	/* sparse-switch cpir dispatch (z8001) */
+#define	SWITCH	60
+#define	SWCASE	61
 
-#define	MAXOP	59
+#define	MAXOP	61
 
 #endif

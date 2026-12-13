@@ -2080,6 +2080,12 @@ struct optab table[] = {
 		NEEDS(NEVER(EDI), NLEFT(ESI), NEVER(ECX)),	0,
 		"ZF", },
 
+{ SWITCH,	FOREFF,
+	SAREG,	TWORD,
+	SANY,	TANY,
+		NEEDS(NREG(A, 2)),	0,
+		"ZW", },
+
 # define DF(x) FORREW,SANY,TANY,SANY,TANY,NEEDS(NREWRITE),x,""
 
 { UMUL, DF( UMUL ), },

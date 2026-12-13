@@ -201,6 +201,9 @@ struct swents {			/* switch table */
 	int	slab;		/* associated label */
 };
 int mygenswitch(int, TWORD, struct swents **, int);
+#define	SW_SIMPLE	0	/* Just emit compare + jump */
+#define	SW_DONE		1	/* Handled in pass1, ignore the rest */
+#define	SW_PASS2	2	/* Pass on to pass2 for handling */
 
 extern	int blevel;
 extern	int oldstyle;

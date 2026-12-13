@@ -569,6 +569,8 @@ struct dopest {
 	{ STCLR, "STCLR", BITYPE, },
 	{ ADDROF, "U&", UTYPE, },
 	{ SWDISP, "SWDISP", UTYPE, },
+	{ SWITCH, "SWITCH", BITYPE, },
+	{ SWCASE, "SWCASE", LTYPE, },
 
 	{ -1,	"",	0 },
 };

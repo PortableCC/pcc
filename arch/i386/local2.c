@@ -429,6 +429,37 @@ llshft(NODE *p)
 	printf("1:\n");
 }
 
+/*
+ * Input: value in AL, scratch in A1 and A2.
+ */
+static void
+swstmt(NODE *p)
+{
+	NODE *q;
+	int cmptbl, jmptbl, again, deflbl, nlines = 0;
+
+	printf("	.section .rodata\n" LABFMT ":\n", cmptbl = getlab());
+	for (q = p->n_right; q->n_op == CM; q = q->n_left, nlines++)
+		printf("	.long %d\n", (int)getlval(q->n_right));
+	printf(LABFMT ":\n", jmptbl = getlab());
+	for (q = p->n_right; q->n_op == CM; q = q->n_left)
+		printf("	.long "LABFMT "\n", regno(q->n_right));
+	deflbl = regno(q);
+	printf("	.text\n");
+	printf("	movl $" LABFMT ",%s\n",
+	    cmptbl, rnames[regno(getlr(p, '1'))]);
+	printf("	movl $%d,%s\n", nlines, rnames[regno(getlr(p, '2'))]);
+	printf(LABFMT ":\n", again = getlab());
+	expand(p, 0, "	decl A2\n");
+	printf("	jl " LABFMT "\n", deflbl);
+	expand(p, 0, "	cmpl AL,(A1,A2,4)\n");
+	printf("	jne " LABFMT "\n", again);
+	printf("	movl $" LABFMT ",%s\n",
+	    jmptbl, rnames[regno(getlr(p, '1'))]);
+	expand(p, 0, "	movl (A1,A2,4),A1\n");
+	expand(p, 0, "	jmp *A1\n");
+}
+
 void
 zzzcode(NODE *p, int c)
 {
@@ -674,6 +705,10 @@ zzzcode(NODE *p, int c)
 
 	case 'U': /* print a/h for right shift */
 		printf("%c", ISUNSIGNED(p->n_type) ? 'h' : 'a');
+		break;
+
+	case 'W': /* switch statement */
+		swstmt(p);
 		break;
 
 	default:

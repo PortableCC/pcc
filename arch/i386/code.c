@@ -371,12 +371,18 @@ fldty(struct symtab *p)
 }
 
 /*
- * XXX - fix genswitch.
+ * Delay complex switch statement to pass2.
  */
 int
 mygenswitch(int num, TWORD type, struct swents **p, int n)
 {
-	return 0;
+#ifdef NEWSWITCH
+	if (type > UNSIGNED)
+		return SW_SIMPLE;
+	return n > 5 ? SW_PASS2 : SW_SIMPLE;
+#else
+	return SW_SIMPLE;
+#endif
 }
 
 NODE *	

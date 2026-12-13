@@ -1607,7 +1607,8 @@ swend(void)
 	sw = FUNALLO(sizeof(struct swents));
 	swp = FUNALLO(sizeof(struct swents *) * (swpole->nents+1));
 
-	sw->slab = swpole->deflbl;
+	if ((sw->slab = swpole->deflbl) == 0)
+		sw->slab = brklab;
 	swp[0] = sw;
 
 	for (i = 1; i <= swpole->nents; i++) {
@@ -1645,19 +1646,35 @@ genswitch(int num, TWORD type, struct swents **p, int n)
 	P1ND *r, *q;
 	int i;
 
-	if (mygenswitch(num, type, p, n))
+	if ((i = mygenswitch(num, type, p, n)) == SW_DONE)
 		return;
 
-	/* simple switch code */
-	for (i = 1; i <= n; ++i) {
-		/* already in 1 */
+	if (i == SW_PASS2) {
+		/* Generate a SWITCH statement */
+		q = xbcon(0, NULL, type);
+		regno(q) = p[0]->slab;
+		q->n_op = SWCASE;
+		for (i = 1; i <= n; i++) {
+			r = xbcon(p[i]->sval, NULL, type);
+			regno(r) = p[i]->slab;
+			r->n_op = SWCASE;
+			q = cmop(q, r);
+		}
 		r = tempnode(num, type, 0, 0);
-		q = xbcon(p[i]->sval, NULL, type);
-		r = buildtree(NE, r, clocal(q));
-		xcbranch(r, p[i]->slab);
+		q = biop(SWITCH, r, q);
+		ecomp(q);
+	} else {
+		/* simple switch code */
+		for (i = 1; i <= n; ++i) {
+			/* already in 1 */
+			r = tempnode(num, type, 0, 0);
+			q = xbcon(p[i]->sval, NULL, type);
+			r = buildtree(NE, r, clocal(q));
+			xcbranch(r, p[i]->slab);
+		}
+		if (p[0]->slab > 0)
+			branch(p[0]->slab);
 	}
-	if (p[0]->slab > 0)
-		branch(p[0]->slab);
 }
 
 /*
