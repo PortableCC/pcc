@@ -2999,6 +2999,14 @@ case "$target_os" in
 	esac
 	;;
 
+    irix6*)
+	targos=irix
+	abi=elf
+	case "$target_cpu" in
+	    mips|mips64) targmach=mips64 endian=big ;;
+	esac
+	;;
+
     linux*)
 	targos=linux
 	abi=elf
@@ -3215,6 +3223,9 @@ case "$host_os" in
 	;;
     freebsd*)
         hostos=freebsd
+	;;
+    irix6*)
+	hostos=irix
 	;;
     linux*)
 	ADD_CPPFLAGS="$ADD_CPPFLAGS -D_DEFAULT_SOURCE"
@@ -5678,6 +5689,12 @@ ac_fn_c_check_func "$LINENO" "fgetln" "ac_cv_func_fgetln"
 if test "x$ac_cv_func_fgetln" = xyes
 then :
   printf "%s\n" "#define HAVE_FGETLN 1" >>confdefs.h
+
+fi
+ac_fn_c_check_func "$LINENO" "getline" "ac_cv_func_getline"
+if test "x$ac_cv_func_getline" = xyes
+then :
+  printf "%s\n" "#define HAVE_GETLINE 1" >>confdefs.h
 
 fi
 

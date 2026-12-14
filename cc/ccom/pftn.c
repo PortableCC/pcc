@@ -2451,7 +2451,7 @@ struct xalloc {
 		long long b; /* for initial alignment */
 		long double d;
 		char elm[MAXSZ];
-	};
+	} storage;
 } *sapole, *bkpole;
 int cstp, cbkp;
 
@@ -2470,7 +2470,7 @@ stmtalloc(size_t size)
 		sapole = xp;
 		cstp = 0;
 	}
-	rv = &sapole->elm[cstp];
+	rv = &sapole->storage.elm[cstp];
 	cstp += (int)size;
 	return rv;
 }
@@ -2512,7 +2512,7 @@ blkalloc(size_t size)
 		bkpole = xp;
 		cbkp = 0;
 	}
-	rv = &bkpole->elm[cbkp];
+	rv = &bkpole->storage.elm[cbkp];
 	cbkp += (int)size;
 	return rv;
 }

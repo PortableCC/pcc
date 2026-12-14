@@ -77,14 +77,14 @@ fun_enter(struct symtab *sp, struct symtab **spp, int nargs)
 	cs->rv.type = DECREF(sp->stype); /* remove FTN */
 	cs->rv.df = sp->sdf;
 	cs->rv.ss = sp->sss;
-	cs->rv.ap = sp->sap;
+	cs->rv.u.ap = sp->sap;
 
 	/* prepare parameter values */
 	for (i = 0; i < nargs; i++) {
 		cs->av[i].type = spp[i]->stype;
 		cs->av[i].df = spp[i]->sdf;
 		cs->av[i].ss = spp[i]->sss;
-		cs->av[i].ap = spp[i]->sap;
+		cs->av[i].u.ap = spp[i]->sap;
 	}
 	cs->nargs = nargs;
 	cs->rv.flags = RV_CALLEE;
@@ -236,7 +236,7 @@ fun_call(P1ND *p)
 	cs->rv.type = p->ptype;
 	cs->rv.df = p->pdf;
 	cs->rv.ss = p->pss;
-	cs->rv.ap = p->n_ap;
+	cs->rv.u.ap = p->n_ap;
 	cs->nargs = nargs;
 	/* cs->rv.flags = RV_CALLER; */
 
@@ -255,7 +255,7 @@ fun_call(P1ND *p)
 		cs->av[i].type = q->ptype;
 		cs->av[i].df = q->pdf;
 		cs->av[i].ss = q->pss;
-		cs->av[i].ap = q->n_ap;
+		cs->av[i].u.ap = q->n_ap;
 	}
 
 	mycallspec(cs);
