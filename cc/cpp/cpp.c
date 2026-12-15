@@ -63,6 +63,7 @@
 #endif
 #include "cpp.h"
 
+#include "manifest.h"
 #include "macdefs.h"
 #include "ccconfig.h"
 #define CC_DRIVER
@@ -338,9 +339,6 @@ main(int argc, char **argv)
 	defloc = lookup((const usch *)"defined", ENTER);
 	ctrloc = lookup((const usch *)"__COUNTER__", ENTER);
 
-	/* Print all predefines to tfp for reading */
-	setup_predef(tfp);
-
 	fprintf(mfp, "%cdefined%c", 0, 0);
 	filloc->macoff = linloc->macoff = pragloc->macoff =
 	    ctrloc->macoff = defloc->macoff = 1;
@@ -350,6 +348,9 @@ main(int argc, char **argv)
 	pragloc->type = PRAGLOC;
 	defloc->type = DEFLOC;
 	ctrloc->type = CTRLOC;
+
+	/* Print all predefines to tfp for reading */
+	setup_predef(tfp);
 
 	if (Mflag && !dMflag) {
 		char *c;
@@ -2483,7 +2484,6 @@ lookup(const usch *key, int enterf)
 		if (*sp->namep == *key && sp->namep[len] == 0 &&
 		    strncmp((char *)sp->namep, (char *)key, len) == 0)
 			break;
-
 	if (enterf == FIND) {
 		if (sp && sp->macoff)
 			return sp;
@@ -2587,6 +2587,107 @@ pdef(char *name, char *rep)
 		printf("#define %s %s\n", name, rep);
 }
 
+static void
+ndef(char *name, int num)
+{
+	char buf[20];
+	snprintf(buf, sizeof buf, "%d", num);
+	pdef(name, buf);
+}
+
+/*
+ * Wide char defines.
+ */
+#if WCHAR_TYPE == USHORT
+#define WCT "short unsigned int"
+#define WCM 65535U
+#if WCHAR_SIZE != 2
+#error WCHAR_TYPE vs. WCHAR_SIZE mismatch
+#endif
+#elif WCHAR_TYPE == INT
+#define WCT "int"
+#define WCM 2147483647
+#if WCHAR_SIZE != 4
+#error WCHAR_TYPE vs. WCHAR_SIZE mismatch
+#endif
+#elif WCHAR_TYPE == UNSIGNED
+#define WCT "unsigned int"
+#define WCM 4294967295U
+#if WCHAR_SIZE != 4
+#error WCHAR_TYPE vs. WCHAR_SIZE mismatch
+#endif
+#else
+#error WCHAR_TYPE not defined or invalid
+#endif
+
+#ifdef GCC_COMPAT
+#ifndef REGISTER_PREFIX
+#define REGISTER_PREFIX
+#endif
+#ifndef USER_LABEL_PREFIX
+#define USER_LABEL_PREFIX
+#endif
+#endif
+
+#ifndef PCC_WINT_TYPE
+#define PCC_WINT_TYPE "unsigned int"
+#endif
+
+#ifndef PCC_SIZE_TYPE
+#define PCC_SIZE_TYPE "unsigned long"
+#endif
+
+#ifndef PCC_PTRDIFF_TYPE
+#define PCC_PTRDIFF_TYPE "long int"
+#endif
+
+
+#define	P(x,y)	{ x, MKS(y) }
+#define	PN(x,y)	{ x, y }
+struct def { char *n, *a; };
+struct ndef { char *n; int u; };
+
+struct def cppdef[] = {
+	P("__VERSION__", VERSSTR),
+	P("__SCHAR_MAX__", (MAX_CHAR)),
+	P("__SHRT_MAX__", (MAX_SHORT)),
+	P("__INT_MAX__", (MAX_INT)),
+	P("__LONG_MAX__", (MAX_LONG)),
+	P("__LONG_LONG_MAX__", (MAX_LONGLONG)),
+	P("__REGISTER_PREFIX__", REGISTER_PREFIX),
+	P("__USER_LABEL_PREFIX__", USER_LABEL_PREFIX),
+	P("__STDC_ISO_10646__", 200009L),
+	PN("__WCHAR_TYPE__", WCT),
+	P("__WCHAR_MAX__", WCM),
+	PN("__WINT_TYPE__", PCC_WINT_TYPE),
+	PN("__SIZE_TYPE__", PCC_SIZE_TYPE),
+	PN("__PTRDIFF_TYPE__", PCC_PTRDIFF_TYPE),
+	{ NULL }
+};
+
+struct ndef cppndef[] = {
+	PN("__GNUC__",4),
+	PN("__GNUC_MINOR__",3),
+	PN("__GNUC_PATCHLEVEL__",1),
+	PN("__CHAR_BIT__", SZCHAR),
+	PN("__SIZEOF_SHORT__", SZSHORT/SZCHAR),
+	PN("__SIZEOF_INT__", SZINT/SZCHAR),
+	PN("__SIZEOF_LONG__", SZLONG/SZCHAR),
+	PN("__SIZEOF_LONGLONG__", SZLONGLONG/SZCHAR),
+	PN("__SIZEOF_FLOAT__", SZFLOAT/SZCHAR),
+	PN("__SIZEOF_DOUBLE__", SZDOUBLE/SZCHAR),
+	PN("__SIZEOF_LONG_DOUBLE__", SZLDOUBLE/SZCHAR),
+	PN("__SIZEOF_POINTER__", SZPOINT(CHAR)/SZCHAR),
+	PN("__SIZEOF_SIZE_T__", SZPOINT(CHAR)/SZCHAR),
+	PN("__SIZEOF_PTRDIFF_T__", SZPOINT(CHAR)/SZCHAR),
+	PN("__SIZEOF_WINT_T__", 4),
+	PN("__SIZEOF_WCHAR_T__", WCHAR_SIZE),
+	PN("__ORDER_LITTLE_ENDIAN__", 1234),
+	PN("__ORDER_BIG_ENDIAN__", 4321),
+	PN("__ORDER_PDP_ENDIAN__", 3412),
+	{ NULL }
+};
+
 /*
  * Setup all predefined macros.
  * This was earlier given as arguments to cpp by cc, but that caused
@@ -2597,10 +2698,18 @@ setup_predef(FILE *fp)
 {
 	static char *cppadd[] = CPPADD;
 	static char *cppmdadd[] = CPPMDADD;
+	struct def *p2;
+	struct ndef *n2;
 	int i;
 	char *s;
 
 	fseek(mfp, 0, SEEK_END);
+
+	for (p2 = cppdef; p2->n; p2++)
+		pdef(p2->n, p2->a);
+
+	for (n2 = cppndef; n2->n; n2++)
+		ndef(n2->n, n2->u);
 
 	/* Use floating point definitions form softfloat.h */
 #ifdef TARGET_FLT_EVAL_METHOD
@@ -2672,8 +2781,28 @@ setup_predef(FILE *fp)
 	    "__GNUC_GNU_INLINE__" : "__GNUC_STDC_INLINE__", "1");
 	if (cstd == SGNU99 || cstd == SC99)
 		pdef("__STDC_VERSION__", "199901L");
-	if (cstd == SGNU11 || cstd == SC11)
+	if (cstd == SGNU11 || cstd == SC11) {
 		pdef("__STDC_VERSION__", "201112L");
+		ndef("__STDC_UTF_16__", 1);
+		ndef("__STDC_UTF_32__", 1);
+		ndef("__STDC_NO_ATOMICS__", 1);
+		ndef("__STDC_NO_THREADS__", 1);
+	}
+/*
+ * These should probably be changeable during runtime...
+ */
+#if TARGET_ENDIAN == TARGET_BE
+	pdef("__FLOAT_WORD_ORDER__", "__ORDER_BIG_ENDIAN__");
+	pdef("__BYTE_ORDER__", "__ORDER_BIG_ENDIAN__");
+#elif TARGET_ENDIAN == TARGET_PDP
+	pdef("__FLOAT_WORD_ORDER__", "__ORDER_PDP_ENDIAN__");
+	pdef("__BYTE_ORDER__", "__ORDER_PDP_ENDIAN__",
+#elif TARGET_ENDIAN == TARGET_LE
+	pdef("__FLOAT_WORD_ORDER__", "__ORDER_LITTLE_ENDIAN__");
+	pdef("__BYTE_ORDER__", "__ORDER_LITTLE_ENDIAN__");
+#else
+#error Unknown endian...
+#endif
 }
 
 struct cstds {

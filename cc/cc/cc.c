@@ -363,59 +363,6 @@ struct Wflags {
 	{ NULL, 0 },
 };
 
-#ifndef USHORT
-/* copied from mip/manifest.h */
-#define	USHORT		5
-#define	INT		6
-#define	UNSIGNED	7
-#endif
-
-/*
- * Wide char defines.
- */
-#if WCHAR_TYPE == USHORT
-#define	WCT "short unsigned int"
-#define WCM "65535U"
-#if WCHAR_SIZE != 2
-#error WCHAR_TYPE vs. WCHAR_SIZE mismatch
-#endif
-#elif WCHAR_TYPE == INT
-#define WCT "int"
-#define WCM "2147483647"
-#if WCHAR_SIZE != 4
-#error WCHAR_TYPE vs. WCHAR_SIZE mismatch
-#endif
-#elif WCHAR_TYPE == UNSIGNED
-#define WCT "unsigned int"
-#define WCM "4294967295U"
-#if WCHAR_SIZE != 4
-#error WCHAR_TYPE vs. WCHAR_SIZE mismatch
-#endif
-#else
-#error WCHAR_TYPE not defined or invalid
-#endif
-
-#ifdef GCC_COMPAT
-#ifndef REGISTER_PREFIX
-#define REGISTER_PREFIX ""
-#endif
-#ifndef USER_LABEL_PREFIX
-#define USER_LABEL_PREFIX ""
-#endif
-#endif
-
-#ifndef PCC_WINT_TYPE
-#define PCC_WINT_TYPE "unsigned int"
-#endif
-
-#ifndef PCC_SIZE_TYPE
-#define PCC_SIZE_TYPE "unsigned long"
-#endif
-
-#ifndef PCC_PTRDIFF_TYPE
-#define PCC_PTRDIFF_TYPE "long int"
-#endif
-
 enum { STRAD, SC89, SGNU89, SC99, SGNU99, SC11, SGNU11, };
 char *sname[] = { "trad", "c89", "gnu89", "c99", "gnu99", "c11", "gnu11", };
 
@@ -1818,72 +1765,6 @@ cksetflags(struct flgcheck *fs, struct strlist *sl, int which)
 #define TARGET_ANY      4
 #endif
 
-static char *defflags[] = {
-	"-D__VERSION__=" MKS(VERSSTR),
-	"-D__SCHAR_MAX__=" MKS(MAX_CHAR),
-	"-D__SHRT_MAX__=" MKS(MAX_SHORT),
-	"-D__INT_MAX__=" MKS(MAX_INT),
-	"-D__LONG_MAX__=" MKS(MAX_LONG),
-	"-D__LONG_LONG_MAX__=" MKS(MAX_LONGLONG),
-
-	"-D__STDC_ISO_10646__=200009L",
-	"-D__WCHAR_TYPE__=" WCT,
-	"-D__SIZEOF_WCHAR_T__=" MKS(WCHAR_SIZE),
-	"-D__WCHAR_MAX__=" WCM,
-	"-D__WINT_TYPE__=" PCC_WINT_TYPE,
-	"-D__SIZE_TYPE__=" PCC_SIZE_TYPE,
-	"-D__PTRDIFF_TYPE__=" PCC_PTRDIFF_TYPE,
-	"-D__SIZEOF_WINT_T__=4",
-	"-D__ORDER_LITTLE_ENDIAN__=1234",
-	"-D__ORDER_BIG_ENDIAN__=4321",
-	"-D__ORDER_PDP_ENDIAN__=3412",
-#ifndef NO_C11
-	"-D__STDC_UTF_16__=1",
-	"-D__STDC_UTF_32__=1",
-	"-D__STDC_NO_ATOMICS__=1",
-	"-D__STDC_NO_THREADS__=1",
-#endif
-
-/*
- * These should probably be changeable during runtime...
- */
-#if TARGET_ENDIAN == TARGET_BE
-	"-D__FLOAT_WORD_ORDER__=__ORDER_BIG_ENDIAN__",
-	"-D__BYTE_ORDER__=__ORDER_BIG_ENDIAN__",
-#elif TARGET_ENDIAN == TARGET_PDP
-	"-D__FLOAT_WORD_ORDER__=__ORDER_PDP_ENDIAN__",
-	"-D__BYTE_ORDER__=__ORDER_PDP_ENDIAN__",
-#elif TARGET_ENDIAN == TARGET_LE
-	"-D__FLOAT_WORD_ORDER__=__ORDER_LITTLE_ENDIAN__",
-	"-D__BYTE_ORDER__=__ORDER_LITTLE_ENDIAN__",
-#else
-#error Unknown endian...
-#endif
-};
-
-static char *gcppflags[] = {
-#ifndef os_win32
-#ifdef GCC_COMPAT
-	"-D__GNUC__=4",
-	"-D__GNUC_MINOR__=3",
-	"-D__GNUC_PATCHLEVEL__=1",
-	"-D__REGISTER_PREFIX__=" REGISTER_PREFIX,
-	"-D__USER_LABEL_PREFIX__=" USER_LABEL_PREFIX,
-#if SZLONG == 64
-	"-D__SIZEOF_LONG__=8",
-#elif SZLONG == 32
-	"-D__SIZEOF_LONG__=4",
-#endif
-#if SZPOINT(CHAR) == 64
-	"-D__SIZEOF_POINTER__=8",
-#elif SZPOINT(CHAR) == 32
-	"-D__SIZEOF_POINTER__=4",
-#endif
-#endif
-#endif
-	NULL
-};
-
 /*
  * Configure the standard cpp flags.
  */
@@ -1892,12 +1773,6 @@ setup_cpp_flags(void)
 {
 	int i;
 
-	/* a bunch of misc defines */
-	for (i = 0; i < (int)sizeof(defflags)/(int)sizeof(char *); i++)
-		strlist_prepend(&preprocessor_flags, defflags[i]);
-
-	for (i = 0; gcppflags[i]; i++)
-		strlist_prepend(&preprocessor_flags, gcppflags[i]);
 	if (cstd != STRAD) {
 		char buf[20];
 		snprintf(buf, sizeof buf, "-std=%s", sname[cstd]);
