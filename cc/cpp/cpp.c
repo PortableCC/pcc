@@ -103,6 +103,7 @@ int Aflag, Cflag, Eflag, Mflag, dMflag, Pflag, MPflag, MMDflag, Tflag;
 char *Mfile, *MPfile;
 char *Mxfile;
 int warnings, Mxlen, skpows, readinc;
+static char timebuf[12], datebuf[14];
 
 struct symtab *symhsh[SYMHSZ];
 
@@ -117,6 +118,8 @@ struct incs {
 	ino_t ino;
 } *incdir[2];
 
+static struct symtab *timloc;
+static struct symtab *datloc;
 static struct symtab *filloc;
 static struct symtab *linloc;
 static struct symtab *pragloc;
@@ -333,6 +336,13 @@ main(int argc, char **argv)
 	argc -= optind;
 	argv += optind;
 
+	if (tflag == 0) {
+		datloc = lookup((const usch *)"__DATE__", ENTER);
+		timloc = lookup((const usch *)"__TIME__", ENTER);
+		timloc->type = TIMLOC;
+		datloc->type = DATLOC;
+		datloc->macoff = timloc->macoff = 1;
+	}
 	filloc = lookup((const usch *)"__FILE__", ENTER);
 	linloc = lookup((const usch *)"__LINE__", ENTER);
 	pragloc = lookup((const usch *)"_Pragma", ENTER);
@@ -1660,6 +1670,25 @@ newmac:				if ((xob = submac(sp, 1, ib, 0)) == NULL) {
 	return 0;
 }
 
+static void
+inittime(void)
+{
+	static int timeinited;
+	char *timestring;
+	time_t t;
+
+	if (timeinited)
+		return;
+	/* Create __TIME__ and __DATE__ as required by ANSI C */
+	t = time(NULL);
+	timestring = ctime(&t);
+/* ctime() string is a fixed size so we can "cheat" by using fixed offsets */
+	sprintf(timebuf, "\"%.8s\"", &timestring[11]);
+	sprintf(datebuf, "\"%.6s %.4s\"", &timestring[4], &timestring[20]);
+	timeinited = 1;
+}
+
+
 /*
  * Handle defined macro keywords found on input stream.
  * When finished print out the full expanded line.
@@ -1686,6 +1715,14 @@ kfind(struct symtab *sp)
 
 	case LINLOC:
 		return bsheap(NULL, "%d", ifiles->lineno);
+
+	case TIMLOC:
+		inittime();
+		return bsheap(NULL, "%s", timebuf);
+
+	case DATLOC:
+		inittime();
+		return bsheap(NULL, "%s", datebuf);
 
 	case PRAGLOC:
 		pragoper(NULL);
@@ -1782,6 +1819,14 @@ submac(struct symtab *sp, int lvl, register struct iobuf *ib, int l)
 		break;
 	case LINLOC:
 		ob = bsheap(NULL, "%d", ifiles->lineno);
+		break;
+	case TIMLOC:
+		inittime();
+		ob = bsheap(NULL, "%s", timebuf);
+		break;
+	case DATLOC:
+		inittime();
+		ob = bsheap(NULL, "%s", datebuf);
 		break;
 	case PRAGLOC:
 		pragoper(ib);

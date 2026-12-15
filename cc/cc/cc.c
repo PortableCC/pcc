@@ -1781,21 +1781,6 @@ setup_cpp_flags(void)
 
 	cksetflags(cppflgcheck, &preprocessor_flags, 'p');
 
-	/* Create time and date defines */
-	if (tflag == 0) {
-		char buf[100]; /* larger than needed */
-		time_t t = time(NULL);
-		char *n = ctime(&t);
-	
-		n[19] = 0;
-		snprintf(buf, sizeof buf, "-D__TIME__=\"%s\"", n+11);
-		strlist_prepend(&preprocessor_flags, xstrdup(buf));
-
-		n[24] = n[11] = 0;
-		snprintf(buf, sizeof buf, "-D__DATE__=\"%s%s\"", n+4, n+20);
-		strlist_prepend(&preprocessor_flags, xstrdup(buf));
-	}
-
 	/* Include dirs */
 	strlist_append(&sysincdirs, "=" INCLUDEDIR "pcc/");
 #ifdef PCCINCDIR
