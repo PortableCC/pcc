@@ -590,6 +590,8 @@ dltcmp(NODE *p1, NODE *p2)
 {
 	if (p1->n_op != p2->n_op || p1->n_type != p2->n_type)
 		return 0;
+	if (p1->n_ap != NULL || p2->n_ap != NULL)
+		return 0;
 
 	switch (p1->n_op) {
 	case NAME:
