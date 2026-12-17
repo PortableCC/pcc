@@ -2733,6 +2733,91 @@ struct ndef cppndef[] = {
 	{ NULL }
 };
 
+struct def stdintdef[] = {
+	PN("__INT8_TYPE__", "signed char"),
+	PN("__UINT8_TYPE__", "unsigned char"),
+	PN("__INT_LEAST8_TYPE__", "signed char"),
+	PN("__UINT_LEAST8_TYPE__", "unsigned char"),
+	PN("__INT8_MAX__", "0x7f"),
+	PN("__UINT8_MAX__", "0xff"),
+	PN("__INT_LEAST8_MAX__", "0x7f"),
+	PN("__UINT_LEAST8_MAX__", "0xff"),
+
+	PN("__INT16_TYPE__", "short int"),
+	PN("__UINT16_TYPE__", "short unsigned int"),
+	PN("__INT_LEAST16_TYPE__", "short int"),
+	PN("__UINT_LEAST16_TYPE__", "short unsigned int"),
+	PN("__INT16_MAX__", "0x7fff"),
+	PN("__UINT16_MAX__", "0xffff"),
+	PN("__INT_LEAST16_MAX__", "0x7fff"),
+	PN("__UINT_LEAST16_MAX__", "0xffff"),
+
+	PN("__INT32_TYPE__", "int"),
+	PN("__UINT32_TYPE__", "unsigned int"),
+	PN("__INT_LEAST32_TYPE__", "int"),
+	PN("__UINT_LEAST32_TYPE__", "unsigned int"),
+	PN("__INT32_MAX__", "0x7fffffff"),
+	PN("__UINT32_MAX__", "0xffffffffU"),
+	PN("__INT_LEAST32_MAX__", "0x7fffffff"),
+	PN("__UINT_LEAST32_MAX__", "0xffffffffU"),
+
+	PN("__INT64_TYPE__", "long long int"),
+	PN("__UINT64_TYPE__", "long long unsigned int"),
+	PN("__INT_LEAST64_TYPE__", "long long int"),
+	PN("__UINT_LEAST64_TYPE__", "long long unsigned int"),
+	PN("__INT64_MAX__", "0x7fffffffffffffffLL"),
+	PN("__UINT64_MAX__", "0xffffffffffffffffULL"),
+	PN("__INT_LEAST64_MAX__", "0x7fffffffffffffffLL"),
+	PN("__UINT_LEAST64_MAX__", "0xffffffffffffffffULL"),
+
+	PN("__INTMAX_TYPE__", "long long int"),
+	PN("__UINTMAX_TYPE__", "long long unsigned int"),
+	PN("__INTMAX_MAX__", "0x7fffffffffffffffLL"),
+	PN("__UINTMAX_MAX__", "0xffffffffffffffffULL"),
+
+#if SZPOINT(CHAR) == 64
+	P("__INTPTR_TYPE__", "long long int"),
+	P("__UINTPTR_TYPE__", "long long unsigned int"),
+	P("__INTPTR_MAX__", "0x7fffffffffffffffLL"),
+	P("__UINTPTR_MAX__", "0xffffffffffffffffULL"),
+	P("__SIZE_MAX__", "0xffffffffffffffffULL"),
+	P("__PTRDIFF_MAX__", "0x7fffffffffffffffLL"),
+#elif SZPOINT(CHAR) == 32
+	P("__INTPTR_TYPE__", "long int"),
+	P("__UINTPTR_TYPE__", "long unsigned int"),
+	P("__INTPTR_MAX__", "0x7fffffffL"),
+	P("__UINTPTR_MAX__", "0xffffffffUL"),
+	P("__SIZE_MAX__", "0xffffffffUL"),
+	P("__PTRDIFF_MAX__", "0x7fffffffL"),
+#elif SZPOINT(CHAR) == 16
+	P("__INTPTR_TYPE__", "short int"),
+	P("__UINTPTR_TYPE__", "short unsigned int"),
+	P("__INTPTR_MAX__", "0x7fff"),
+	P("__UINTPTR_MAX__", "0xffffU"),
+	P("__SIZE_MAX__", "0xffffU"),
+	P("__PTRDIFF_MAX__", "0x7fff"),
+#else
+#error FIXME SZPOINT(CHAR)
+#endif
+	P("__CHAR16_TYPE__", "short unsigned int"),
+	P("__CHAR32_TYPE__", "unsigned int"),
+	{ NULL }
+};
+
+struct def margdef[] = {
+	PN("__INT8_C(c)", "c"),
+	PN("__INT16_C(c)", "c"),
+	PN("__INT32_C(c)", "c"),
+	PN("__UINT8_C(c)", "c"),
+	PN("__UINT16_C(c)", "c"),
+	PN("__UINT32_C(c)", "c ## U"),
+	PN("__INT64_C(c)", "c ## LL"),
+	PN("__UINT64_C(c)", "c ## ULL"),
+	PN("__INTMAX_C(c)", "c ## LL"),
+	PN("__UINTMAX_C(c)", "c ## ULL"),
+	{ NULL }
+};
+
 /*
  * Setup all predefined macros.
  * This was earlier given as arguments to cpp by cc, but that caused
@@ -2753,8 +2838,14 @@ setup_predef(FILE *fp)
 	for (p2 = cppdef; p2->n; p2++)
 		pdef(p2->n, p2->a);
 
+	for (p2 = stdintdef; p2->n; p2++)
+		pdef(p2->n, p2->a);
+
 	for (n2 = cppndef; n2->n; n2++)
 		ndef(n2->n, n2->u);
+
+	for (p2 = margdef; p2->n; p2++)
+		fprintf(fp, "#define %s %s\n", p2->n, p2->a);
 
 	/* Use floating point definitions form softfloat.h */
 #ifdef TARGET_FLT_EVAL_METHOD
