@@ -356,7 +356,7 @@ struct Wflags {
 	{ "pointer-sign", INWALL },
 	{ "sign-compare", INWEXTRA },
 	{ "unknown-pragmas", INWALL },
-	{ "unreachable-code", INWEXTRA },
+	{ "unreachable-code", 0 },
 	{ "deprecated-declarations", INWEXTRA },
 	{ "attributes", 0 },
 	{ "uninitialized", INWEXTRA },
