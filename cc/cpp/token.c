@@ -1471,8 +1471,11 @@ ppdir(char *s)
 			(*ppd[i].fun)();
 			if (flslvl == 0)
 				return;
-		} else if (ppd[i].flags & DIR_FLSINC)
-			flslvl++;
+		} else {
+			if (ppd[i].flags & DIR_FLSINC)
+				flslvl++;
+			skpln(); /* skip rest of line as well */
+		}
 	}
 	return;
 

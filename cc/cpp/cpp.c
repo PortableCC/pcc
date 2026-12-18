@@ -2844,6 +2844,8 @@ setup_predef(FILE *fp)
 	for (n2 = cppndef; n2->n; n2++)
 		ndef(n2->n, n2->u);
 
+	/* Macro definitions, use the normal parsing */
+	/* XXX these are C11 only */
 	for (p2 = margdef; p2->n; p2++)
 		fprintf(fp, "#define %s %s\n", p2->n, p2->a);
 

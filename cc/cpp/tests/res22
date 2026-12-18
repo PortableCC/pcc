@@ -1,3 +1,5 @@
 
+# 1 "<command line>"
+
 # 1 "<stdin>"
-char cbuf[sizeof "'\\U12340'"];
+

@@ -1,0 +1,13 @@
+/*
+ * Check that commented out quotes are handled correct
+ */
+#if 0
+hej
+#ifndef _KERNEL /* '
+        ' */
+#endif
+#ifndef _KERNEL /* "
+        " */
+#endif
+#endif
+
