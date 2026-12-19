@@ -1330,13 +1330,11 @@ cpperror(void)
 static void
 cppwarning(void)
 {
-	extern int warnings;
 
 	if (flslvl)
 		return;
 	fprintf(stderr, "#warning");
 	prwoe();
-	warnings++;
 }
 
 static void
