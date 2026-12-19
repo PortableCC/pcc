@@ -815,7 +815,7 @@ chkfile(register const char *file, register const char *path)
 void
 include(void)
 {
-	int idx;
+	int idx, c;
 	struct incs *inw;
 	register struct iobuf *ob;
 	register usch *fn, *nm = NULL;
@@ -831,6 +831,10 @@ include(void)
 	if (yylex() != STRING)
 		error("bad #include");
 	readinc = 0;
+	while ((c = cinput()) != '\n' && c != 0)
+		;
+	if (c != '\n')
+		warning("junk after directive");
 	ob = yynode.nd_ob;
 	ob->buf[ob->cptr-1] = 0; /* last \" */
 	fname = (char *)&ob->buf[1];
@@ -862,7 +866,7 @@ include_next(void)
 {
 	register struct iobuf *ob;
 	register usch *fn;
-	int idx;
+	int idx, c;
 	struct incs *inw;
 	FILE *ifp;
 
@@ -873,6 +877,10 @@ include_next(void)
 	if (yylex() != STRING)
 		error("bad #include_next");
 	readinc = 0;
+	while ((c = cinput()) != '\n' && c != 0)
+		;
+	if (c != '\n')
+		warning("junk after directive");
 	ob = yynode.nd_ob;
 	ob->buf[ob->cptr-1] = 0; /* last \" */
 

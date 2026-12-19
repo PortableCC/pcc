@@ -27,3 +27,10 @@ hej
 #endif /* _POSIX_SAVED_IDS */
                        NULL, 0, CTL_KERN, KERN_SAVED_IDS, CTL_EOL);
 
+#define MACRO "tests/test4"
+
+#include MACRO
+he
+/*
+*/
+
