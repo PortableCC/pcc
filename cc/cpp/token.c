@@ -1457,7 +1457,7 @@ ppdir(char *s)
 	for (i = 0; i < NPPD; i++)
 		if (strcmp(bp, ppd[i].name) == 0)
 			break;
-	if (i == NPPD || !F_ISWSNL(ch))
+	if (i == NPPD)
 		goto bad;
 
 	*s = ch;
