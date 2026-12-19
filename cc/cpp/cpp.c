@@ -102,7 +102,7 @@ static void prrep(long);
 int Aflag, Cflag, Eflag, Mflag, dMflag, Pflag, MPflag, MMDflag, Tflag;
 char *Mfile, *MPfile;
 char *Mxfile;
-int warnings, Mxlen, skpows, readinc;
+int warnings, Wgcc, Mxlen, skpows, readinc;
 static char timebuf[12], datebuf[14];
 
 struct symtab *symhsh[SYMHSZ];
@@ -217,7 +217,7 @@ main(int argc, char **argv)
 	if ((tfp = tmpfile()) == NULL)
 		error("temp file");
 
-	while ((ch = getopt(argc, argv, "ACD:d:EI:i:M:PS:s:tTU:Vvy:")) != -1) {
+	while ((ch = getopt(argc, argv, "ACD:d:EI:i:M:PS:s:tTU:VW:vy:")) != -1) {
 		switch (ch) {
 		case 'A': /* assembler input */
 			Aflag++;
@@ -321,6 +321,11 @@ main(int argc, char **argv)
 #endif
 		case 'v':
 			fprintf(stderr, "PCC preprocessor version "VERSSTR"\n");
+			break;
+
+		case 'W':
+			if (strcmp(optarg, "gcc") == 0)
+				Wgcc++;
 			break;
 
 		case 'y': /* Generate dependencies for make */
@@ -1886,6 +1891,32 @@ skpws(void)
 }
 
 /*
+ * If a directive is found inside function-like macro argument list
+ * and the outcome of the directive is false, loop here until the 
+ * corresponding true part of the macro is found.
+ */
+static void
+dirloop(void)
+{
+	int c;
+
+	if (Wgcc)
+		warning("gcc extension: conditionals inside macro");
+	ppdir((char *)inp);
+	while (flslvl) {
+		while ((c = cinput()) != '\n' && c != 0)
+			;
+		if (c == 0)
+			break;
+		escln++;
+		if ((c = skpws()) == '#')
+			ppdir((char *)inp);
+		else
+			cunput(c);
+	}
+}
+
+/*
  * Read arguments and put in argument array.
  * Follow the guidelines from Fred Tydeman's proposal of line numbering.
  */
@@ -1970,7 +2001,7 @@ readargs(register struct iobuf *in, struct symtab *sp, const usch **args)
 				escln++;
 				c = skpws();
 				if (c == '#') {
-					ppdir((char *)inp);
+					dirloop();
 				} else {
 					/* only if not first char on line */
 					if (argary[i] != ab->cptr)
@@ -2022,8 +2053,14 @@ readargs(register struct iobuf *in, struct symtab *sp, const usch **args)
 				fstrstr(NULL, ab);
 			} else
 				putob(ab, c);
-			if ((c = cinput()) == '\n')
-				escln++, c = ' ';
+			if ((c = cinput()) == '\n') {
+				escln++;
+				if ((c = skpws()) == '#')
+					dirloop();
+				else
+					cunput(c);
+				c = ' ';
+			}
 		}
 		if (c == 0)
 			error("unterminated macro invocation");
@@ -2776,31 +2813,31 @@ struct def stdintdef[] = {
 	PN("__UINTMAX_MAX__", "0xffffffffffffffffULL"),
 
 #if SZPOINT(CHAR) == 64
-	P("__INTPTR_TYPE__", "long long int"),
-	P("__UINTPTR_TYPE__", "long long unsigned int"),
-	P("__INTPTR_MAX__", "0x7fffffffffffffffLL"),
-	P("__UINTPTR_MAX__", "0xffffffffffffffffULL"),
-	P("__SIZE_MAX__", "0xffffffffffffffffULL"),
-	P("__PTRDIFF_MAX__", "0x7fffffffffffffffLL"),
+	PN("__INTPTR_TYPE__", "long long int"),
+	PN("__UINTPTR_TYPE__", "long long unsigned int"),
+	PN("__INTPTR_MAX__", "0x7fffffffffffffffLL"),
+	PN("__UINTPTR_MAX__", "0xffffffffffffffffULL"),
+	PN("__SIZE_MAX__", "0xffffffffffffffffULL"),
+	PN("__PTRDIFF_MAX__", "0x7fffffffffffffffLL"),
 #elif SZPOINT(CHAR) == 32
-	P("__INTPTR_TYPE__", "long int"),
-	P("__UINTPTR_TYPE__", "long unsigned int"),
-	P("__INTPTR_MAX__", "0x7fffffffL"),
-	P("__UINTPTR_MAX__", "0xffffffffUL"),
-	P("__SIZE_MAX__", "0xffffffffUL"),
-	P("__PTRDIFF_MAX__", "0x7fffffffL"),
+	PN("__INTPTR_TYPE__", "long int"),
+	PN("__UINTPTR_TYPE__", "long unsigned int"),
+	PN("__INTPTR_MAX__", "0x7fffffffL"),
+	PN("__UINTPTR_MAX__", "0xffffffffUL"),
+	PN("__SIZE_MAX__", "0xffffffffUL"),
+	PN("__PTRDIFF_MAX__", "0x7fffffffL"),
 #elif SZPOINT(CHAR) == 16
-	P("__INTPTR_TYPE__", "short int"),
-	P("__UINTPTR_TYPE__", "short unsigned int"),
-	P("__INTPTR_MAX__", "0x7fff"),
-	P("__UINTPTR_MAX__", "0xffffU"),
-	P("__SIZE_MAX__", "0xffffU"),
-	P("__PTRDIFF_MAX__", "0x7fff"),
+	PN("__INTPTR_TYPE__", "short int"),
+	PN("__UINTPTR_TYPE__", "short unsigned int"),
+	PN("__INTPTR_MAX__", "0x7fff"),
+	PN("__UINTPTR_MAX__", "0xffffU"),
+	PN("__SIZE_MAX__", "0xffffU"),
+	PN("__PTRDIFF_MAX__", "0x7fff"),
 #else
 #error FIXME SZPOINT(CHAR)
 #endif
-	P("__CHAR16_TYPE__", "short unsigned int"),
-	P("__CHAR32_TYPE__", "unsigned int"),
+	PN("__CHAR16_TYPE__", "short unsigned int"),
+	PN("__CHAR32_TYPE__", "unsigned int"),
 	{ NULL }
 };
 

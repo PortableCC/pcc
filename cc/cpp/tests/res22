@@ -3,3 +3,5 @@
 
 # 1 "<stdin>"
 
+# 18 "<stdin>"
+sysctl_createv(clog, 0, NULL, NULL, CTLFLAG_PERMANENT|CTLFLAG_IMMEDIATE, CTLTYPE_INT, "saved_ids", SYSCTL_DESCR("Whether POSIX saved set-group/user ID is " "available"), NULL, 0, __sysctl_verify_CTLTYPE_INT_arg(NULL), 0, CTL_KERN, KERN_SAVED_IDS, CTL_EOL);

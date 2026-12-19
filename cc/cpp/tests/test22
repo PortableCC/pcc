@@ -11,3 +11,19 @@ hej
 #endif
 #endif
 
+#define sysctl_createv(lg, cfl, rn, cn, fl, type, nm, desc, fn, qv, newp, ...) \
+    sysctl_createv(lg, cfl, rn, cn, fl, type, nm, desc, fn, qv, \
+            __sysctl_verify_##type##_arg(newp), __VA_ARGS__)
+
+        sysctl_createv(clog, 0, NULL, NULL,
+                       CTLFLAG_PERMANENT|CTLFLAG_IMMEDIATE,
+                       CTLTYPE_INT, "saved_ids",
+                       SYSCTL_DESCR("Whether POSIX saved set-group/user ID is "
+                                    "available"), NULL,
+#ifdef _POSIX_SAVED_IDS
+                       1,
+#else /* _POSIX_SAVED_IDS */
+                       0,
+#endif /* _POSIX_SAVED_IDS */
+                       NULL, 0, CTL_KERN, KERN_SAVED_IDS, CTL_EOL);
+
