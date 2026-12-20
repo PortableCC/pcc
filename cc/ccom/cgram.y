@@ -1198,7 +1198,14 @@ term:		   term C_INCOP {  $$ = biop($2, $1, bcon(1)); }
 		|  C_INCOP term {
 			$$ = biop($1 == INCR ? PLUSEQ : MINUSEQ, $2, bcon(1));
 		}
-		|  C_SIZEOF xa term { $$ = biop(SZOF, $3, bcon(0)); inattr = $<intval>2; }
+		|  C_SIZEOF xa term {
+			$$ = biop(SZOF, $3, bcon(0));
+			inattr = $<intval>2;
+		}
+		|  C_ALIGNOF xa term {
+			$$ = biop(SZOF, $3, bcon(2));
+			inattr = $<intval>2;
+		}
 		|  '(' cast_type ')' term  %prec C_INCOP {
 			TYMFIX($2);
 			$$ = biop(CAST, $2, $4);
@@ -1207,11 +1214,11 @@ term:		   term C_INCOP {  $$ = biop($2, $1, bcon(1)); }
 			$$ = biop(SZOF, $4, bcon(1));
 			inattr = $<intval>2;
 		}
-		|  C_ALIGNOF xa '(' cast_type ')' {
+		|  C_ALIGNOF xa '(' cast_type ')' %prec C_SIZEOF {
 			int al;
 			TYMFIX($4);
 			al = talign($4->n_type, $4->pss);
-			$$ = bcon(al/SZCHAR);
+			$$ = xbcon(al/SZCHAR, NULL, SIZET);
 			inattr = $<intval>2;
 			p1tfree($4);
 		}
@@ -2214,12 +2221,21 @@ eve(P1ND *p)
 
 	case SZOF:
 		x = xinline; xinline = 0; /* XXX hack */
-		if (glval(p2) == 0)
-			p1 = eve(p1);
-		else
+		switch (glval(p2)) {
+		case 0:
+			r = doszof(eve(p1));
+			break;
+		case 1:
 			TYMFIX(p1);
+			r = doszof(p1);
+			break;
+		case 2:
+			p1 = eve(p1);
+			r = xbcon(talign(p1->n_type, p1->pss) / SZCHAR,
+			    NULL, SIZET);
+			p1tfree(p1);
+		}
 		p1nfree(p2);
-		r = doszof(p1);
 		xinline = x;
 		break;
 
