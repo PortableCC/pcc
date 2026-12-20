@@ -72,8 +72,10 @@ extern	int	escln;	/* escaped newlines, to be added */
 #define	FILLOC	5	/* __FILE__ */
 #define	TIMLOC	6	/* __TIME__ */
 #define	DATLOC	7	/* __DATE__ */
-#define OBJCT	8
-#define VARG	9	/* has varargs */
+#define	HASALOC	8	/* __has_attribute */
+#define	HASBLOC	9	/* __has_builtin */
+#define OBJCT	10
+#define VARG	11	/* has varargs */
 
 /* The following must be > MAXARGS since they are following WARN */
 #define C99ARG	253	/* C99 vararg */

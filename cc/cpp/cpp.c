@@ -126,6 +126,8 @@ static struct symtab *linloc;
 static struct symtab *pragloc;
 static struct symtab *defloc;
 static struct symtab *ctrloc;
+static struct symtab *hasaloc;
+static struct symtab *hasbloc;
 int	trulvl;
 int	flslvl;
 int	elflvl;
@@ -354,16 +356,21 @@ main(int argc, char **argv)
 	pragloc = lookup((const usch *)"_Pragma", ENTER);
 	defloc = lookup((const usch *)"defined", ENTER);
 	ctrloc = lookup((const usch *)"__COUNTER__", ENTER);
+	hasaloc = lookup((const usch *)"__has_attribute", ENTER);
+	hasbloc = lookup((const usch *)"__has_builtin", ENTER);
 
 	fprintf(mfp, "%cdefined%c", 0, 0);
 	filloc->macoff = linloc->macoff = pragloc->macoff =
-	    ctrloc->macoff = defloc->macoff = 1;
+	    ctrloc->macoff = defloc->macoff = hasaloc->macoff =
+	    hasbloc->macoff = 1;
 
 	filloc->type = FILLOC;
 	linloc->type = LINLOC;
 	pragloc->type = PRAGLOC;
 	defloc->type = DEFLOC;
 	ctrloc->type = CTRLOC;
+	hasaloc->type = HASALOC;
+	hasbloc->type = HASBLOC;
 
 	/* Print all predefines to tfp for reading */
 	setup_predef(tfp);
