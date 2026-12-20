@@ -651,7 +651,7 @@ pr_oldstyle(struct symtab **as, int nparams)
 		int t = as[i]->stype;
 		pr_wr(t);
 		if (ISSOU(BTYPE(t)))
-			pr_wptr((uintptr_t)&as[i]->td);
+			pr_wptr((uintptr_t)as[i]->td->ss);
 		while (!ISFTN(t) && !ISARY(t) && t > BTMASK)
 			t = DECREF(t);
 		if (t > BTMASK)
