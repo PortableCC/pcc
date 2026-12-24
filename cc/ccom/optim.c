@@ -140,8 +140,7 @@ again:	o = p->n_op;
 
 		setuleft:
 		/* paint over the type of the left hand side with the type of the top */
-		p->n_left->n_type = p->n_type;
-		p->n_left->n_df = p->n_df;
+		*p->n_left->n_td = *p->n_td;
 		p->n_left->n_ap = p->n_ap;
 		q = p->n_left;
 		nfree(p);
