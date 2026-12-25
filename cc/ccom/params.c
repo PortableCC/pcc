@@ -536,7 +536,7 @@ pr_chk2(TWORD type, union dimfun *dsym, union dimfun *ddef, int old)
 			/* may be declared without dimension */
 			if (dsym->ddim == NOOFFSET)
 				; /* XXX writeback */
-			if (dsym->ddim < 0 && ddef->ddim < 0)
+			else if (dsym->ddim < 0 && ddef->ddim < 0)
 				; /* dynamic arrays as arguments */
 			else if (ddef->ddim > 0 && dsym->ddim != ddef->ddim)
 				return 1;
