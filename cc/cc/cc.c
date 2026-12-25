@@ -338,6 +338,25 @@ int	bigendian = 0;
 TARGET_GLOBALS
 #endif
 
+#define	M_PFLAGS	0001	/* preprocessor */
+#define	M_CFLAGS	0002	/* compiler */
+#define	M_AFLAGS	0004	/* assembler */
+#define	M_LFLAGS	0010	/* linker */
+#define	M_EARLY		0020	/* flags in middle */
+#define	M_MIDDLE	0040	/* flags in middle */
+#define	M_LATE		0100	/* flags in middle */
+#define	M_HASEQ		0200	/* has = sign in it (strncmp) */
+
+struct mdopt {
+	char *name;
+	int flags;
+} mdopt[] = {
+#ifdef TARGET_MD_OPTIONS
+	TARGET_MD_OPTIONS
+#endif
+	{ NULL }
+};
+
 #define	match(a,b)	(strcmp(a,b) == 0)
 
 /* handle gcc warning emulations */
@@ -426,7 +445,7 @@ main(int argc, char *argv[])
 	struct string *s;
 	char *t, *u, *argp;
 	char *msuffix;
-	int ninput, j;
+	int ninput, i, j;
 
 	lav = argv;
 	lac = argc;
@@ -705,11 +724,49 @@ main(int argc, char *argv[])
 				break;
 #endif
 
-			strlist_append(&middle_linker_flags, argp);
-			if (argp[2] == 0) {
-				t = nxtopt(0);
-				strlist_append(&middle_linker_flags, t);
+			for (i = 0; mdopt[i].name; i++) {
+				if (mdopt[i].flags & M_HASEQ) {
+					if (strncmp(mdopt[i].name, &argp[2],
+					    strlen(mdopt[i].name)))
+						continue;
+				} else {
+					if (strcmp(mdopt[i].name, &argp[2]))
+						continue;
+				}
+				/* got a match! */
+				break;
 			}
+			if (mdopt[0].name == NULL) {
+				/*
+				 * If no mdopt's then give to linker.
+				 */
+				strlist_append(&middle_linker_flags, argp);
+				if (argp[2] == 0) {
+					t = nxtopt(0);
+					strlist_append(&middle_linker_flags, t);
+				}
+				break;
+			}
+			/*
+			 * Give to what is requested.
+			 * If nothing, then to compiler (most common).
+			 */
+			if (mdopt[i].flags & M_PFLAGS)
+				strlist_append(&preprocessor_flags, argp);
+			if (mdopt[i].flags & M_AFLAGS)
+				strlist_append(&assembler_flags, argp);
+			if (mdopt[i].flags & M_LFLAGS) {
+				struct strlist *cf;
+				if (mdopt[i].flags & M_EARLY)
+					cf = &early_linker_flags;
+				else if (mdopt[i].flags & M_MIDDLE)
+					cf = &middle_linker_flags;
+				else
+					cf = &late_linker_flags;
+				strlist_append(cf, argp);
+			}
+			if (mdopt[i].flags & M_CFLAGS || mdopt[i].flags == 0)
+				strlist_append(&compiler_flags, argp);
 			break;
 
 		case 'n': /* handle -n flags */
