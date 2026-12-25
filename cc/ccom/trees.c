@@ -756,6 +756,10 @@ nametree(struct symtab *sp)
 		p->n_df = NULL;
 		p->n_sp = NULL;
 	}
+	/* Ensure that a later declared inline function is written out */
+	if (ISFTN(sp->stype) && (sp->sflags & SINLINE) == 0 &&
+	    (sp->sclass == STATIC || sp->sclass == USTATIC))
+		inline_ref(sp);
 	return clocal(p);
 }
 
