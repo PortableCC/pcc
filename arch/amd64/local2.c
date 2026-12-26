@@ -1226,6 +1226,47 @@ static struct {
 	{ "r13", R13 },
 	{ "r14", R14 },
 	{ "r15", R15 },
+	/* smaller views of the same registers, as gcc accepts them */
+	{ "eax", RAX },
+	{ "ebx", RBX },
+	{ "ecx", RCX },
+	{ "edx", RDX },
+	{ "esi", RSI },
+	{ "edi", RDI },
+	{ "ax", RAX },
+	{ "bx", RBX },
+	{ "cx", RCX },
+	{ "dx", RDX },
+	{ "si", RSI },
+	{ "di", RDI },
+	{ "al", RAX },
+	{ "bl", RBX },
+	{ "cl", RCX },
+	{ "dl", RDX },
+	{ "r8d", R08 },
+	{ "r8w", R08 },
+	{ "r8b", R08 },
+	{ "r9d", R09 },
+	{ "r9w", R09 },
+	{ "r9b", R09 },
+	{ "r10d", R10 },
+	{ "r10w", R10 },
+	{ "r10b", R10 },
+	{ "r11d", R11 },
+	{ "r11w", R11 },
+	{ "r11b", R11 },
+	{ "r12d", R12 },
+	{ "r12w", R12 },
+	{ "r12b", R12 },
+	{ "r13d", R13 },
+	{ "r13w", R13 },
+	{ "r13b", R13 },
+	{ "r14d", R14 },
+	{ "r14w", R14 },
+	{ "r14b", R14 },
+	{ "r15d", R15 },
+	{ "r15w", R15 },
+	{ "r15b", R15 },
 	{ "st", 040 },
 	{ "st(0)", 040 },
 	{ "st(1)", 041 },
@@ -1245,6 +1286,8 @@ int xasmconstregs(char *s)
 {
 	int i;
 
+	if (*s == '%')
+		s++;    /* gcc allows "%eax" */
 	for (i = 0; xcr[i].name; i++)
 		if (strcmp(xcr[i].name, s) == 0)
 			return xcr[i].num;

@@ -730,6 +730,32 @@ fastscan(void)
 	}
 }
 
+static int
+haslookup(int type)
+{
+	extern char *binames[], *ataxnames[];
+	char **bw, *bp;
+	int i;
+
+	inp = (usch *)skpwscmnt((char *)inp);
+	if (*inp++ != '(')
+badmac:		error("bad __has macro");
+	inp = (usch *)skpwscmnt((char *)inp);
+	if (!ISID0(*inp))
+		goto badmac;
+	bp = (char *)readid(*inp++);
+	if (bp[0] == '_' && bp[1] == '_')
+		bp+= 2;
+	inp = (usch *)skpwscmnt((char *)inp);
+	if (*inp++ != ')')
+		goto badmac;
+	bw = type == HASALOC ? ataxnames : binames;
+	for (i = 0; bw[i] != NULL; i++)
+		if (strcmp(bw[i], bp) == 0)
+			return 1;
+	return 0;
+}
+
 /*
  */
 int
@@ -834,7 +860,9 @@ ident:		if (ISID0(t) == 0)
 		yynode.nd_val = 0;
 		ch = NUMBER;
 		if ((nl = lookup(readid(t), FIND))) {
-			if (nl->type == DEFLOC) {
+			if (nl->type == HASALOC || nl->type == HASBLOC) {
+				yynode.nd_val = haslookup(nl->type);
+			} else if (nl->type == DEFLOC) {
 				c2 = 0;
 				while ((t = qcchar()), ISWS(t))
 					;
@@ -1330,13 +1358,11 @@ cpperror(void)
 static void
 cppwarning(void)
 {
-	extern int warnings;
 
 	if (flslvl)
 		return;
 	fprintf(stderr, "#warning");
 	prwoe();
-	warnings++;
 }
 
 static void

@@ -756,6 +756,10 @@ nametree(struct symtab *sp)
 		p->n_df = NULL;
 		p->n_sp = NULL;
 	}
+	/* Ensure that a later declared inline function is written out */
+	if (ISFTN(sp->stype) && (sp->sflags & SINLINE) == 0 &&
+	    (sp->sclass == STATIC || sp->sclass == USTATIC))
+		inline_ref(sp);
 	return clocal(p);
 }
 
@@ -2497,8 +2501,10 @@ rdualfld(P1ND *p, TWORD t, TWORD ct, int off, int fsz)
 		q = buildtree(LS, q, bcon(ctsz-fsz-off));
 		q = buildtree(RS, q, bcon(ctsz-fsz));
 	} else {
+		struct tdef td[1];
+
 		q = buildtree(UMUL, buildtree(PLUS, p1tcopy(p), bcon(t2f)), 0);
-		q = makety(TYPRS(q, bcon(off), ct), mkqtyp(t));
+		q = makety(TYPRS(q, bcon(off), ct), mkstyp(t, td));
 		inbits = ctsz - off;
 		t2f++;
 
@@ -2536,6 +2542,7 @@ static P1ND *
 wrualfld(P1ND *val, P1ND *d, TWORD t, TWORD ct, int off, int fsz)
 { 
 	P1ND *p, *q, *r, *rn, *s;
+	struct tdef td[1];
 	int ctsz, t2f, inbits;
  
 	ctsz = (int)tsize(ct, 0, 0);
@@ -2592,7 +2599,7 @@ wrualfld(P1ND *val, P1ND *d, TWORD t, TWORD ct, int off, int fsz)
 		r = buildtree(UMUL, buildtree(PLUS, d, bcon(t2f)), 0);
 		p = p1tcopy(r);
 		p = TYPAND(p, makety(xbcon(~SZMASK(fsz-inbits), 0, ct),
-		    mkqtyp(ct)), ct);
+		    mkstyp(ct, td)), ct);
 		q = TYPRS(val, bcon(inbits), t);
 		q = TYPAND(q, xbcon(SZMASK(fsz-inbits), 0, t), t);
 		q = makety(q, mkqtyp(ct));

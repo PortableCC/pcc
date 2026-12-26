@@ -150,6 +150,7 @@
 %left '[' '(' C_STROP
 %{
 # include "pass1.h"
+# include <regex.h>
 # include <stdarg.h>
 # include <string.h>
 # include <stdlib.h>
@@ -200,6 +201,7 @@ static struct initctx *clbrace(P1ND *);
 static P1ND *cmop(P1ND *l, P1ND *r);
 static P1ND *xcmop(P1ND *out, P1ND *in, P1ND *str);
 static void mkxasm(char *str, P1ND *p);
+static void asymnm(char *str);
 static P1ND *xasmop(char *str, P1ND *p);
 static P1ND *biop(int op, P1ND *l, P1ND *r);
 static void flend(void);
@@ -1032,10 +1034,15 @@ oplist:		   /* nothing */ { $$ = NULL; }
 		|  oper { $$ = $1; }
 		;
 
-oper:		   svstr '(' e ')' { $$ = xasmop($1, pconvert(eve($3))); }
-		|  oper ',' svstr '(' e ')' {
-			$$ = cmop($1, xasmop($3, pconvert(eve($5))));
+oper:		   asym svstr '(' e ')' { $$ = xasmop($2, pconvert(eve($4))); }
+		|  oper ',' asym svstr '(' e ')' {
+			$$ = cmop($1, xasmop($4, pconvert(eve($6))));
 		}
+		;
+
+asym:		  /* nothing */ { asymnm(NULL); }
+		| '[' C_NAME ']' { asymnm($2); }
+		| '[' C_TYPENAME ']' { asymnm($2); }
 		;
 
 cnstr:		   svstr { $$ = xasmop($1, bcon(0)); }
@@ -1198,7 +1205,14 @@ term:		   term C_INCOP {  $$ = biop($2, $1, bcon(1)); }
 		|  C_INCOP term {
 			$$ = biop($1 == INCR ? PLUSEQ : MINUSEQ, $2, bcon(1));
 		}
-		|  C_SIZEOF xa term { $$ = biop(SZOF, $3, bcon(0)); inattr = $<intval>2; }
+		|  C_SIZEOF xa term {
+			$$ = biop(SZOF, $3, bcon(0));
+			inattr = $<intval>2;
+		}
+		|  C_ALIGNOF xa term {
+			$$ = biop(SZOF, $3, bcon(2));
+			inattr = $<intval>2;
+		}
 		|  '(' cast_type ')' term  %prec C_INCOP {
 			TYMFIX($2);
 			$$ = biop(CAST, $2, $4);
@@ -1207,11 +1221,11 @@ term:		   term C_INCOP {  $$ = biop($2, $1, bcon(1)); }
 			$$ = biop(SZOF, $4, bcon(1));
 			inattr = $<intval>2;
 		}
-		|  C_ALIGNOF xa '(' cast_type ')' {
+		|  C_ALIGNOF xa '(' cast_type ')' %prec C_SIZEOF {
 			int al;
 			TYMFIX($4);
 			al = talign($4->n_type, $4->pss);
-			$$ = bcon(al/SZCHAR);
+			$$ = xbcon(al/SZCHAR, NULL, SIZET);
 			inattr = $<intval>2;
 			p1tfree($4);
 		}
@@ -2099,6 +2113,16 @@ xcmop(P1ND *out, P1ND *in, P1ND *str)
 	return cmop(p, str);
 }
 
+#define MAXASP 10
+char *assymnm[MAXASP];
+int curasp;
+
+static void
+asymnm(char *str)
+{
+	assymnm[curasp++] = str;
+}
+
 /*
  * Generate a XARG node based on a string and an expression.
  */
@@ -2113,16 +2137,49 @@ xasmop(char *str, P1ND *p)
 
 /*
  * Generate a XASM node based on a string and an expression.
+ * Use regex to convert symbolic references to the %digit style.
  */
 static void
 mkxasm(char *str, P1ND *p)
 {
+	static int regcomp_init;
+	static regex_t regex;
+	const char *pattern = "%.?\\[([^]]+)\\]";
+	regmatch_t pmatch[2];
+	char *sp = str;
 	P1ND *q;
+
+	if (regcomp_init == 0) {
+		if (regcomp(&regex, pattern, REG_EXTENDED) != 0)
+			cerror("regcomp");
+		regcomp_init = 1;
+	}
+
+	while (regexec(&regex, sp, 2, pmatch, REG_NOTBOL) == 0) {
+		char *s = sp + pmatch[1].rm_so;
+		char *e = sp + pmatch[1].rm_eo;
+		int i;
+
+		*e = 0;
+		for (i = 0; i < curasp; i++) {
+			if (strcmp(assymnm[i], s) == 0)
+				break;
+		}
+		if (i == curasp)
+			uerror("symbolic name not found: %s\n", s);
+		s[-1] = i + '0';
+		e = sp + pmatch[0].rm_eo;
+		while (s < e)
+			*s++ = ' ';
+
+		sp += pmatch[0].rm_eo;
+	}
 
 	q = biop(XASM, p->n_left, p->n_right);
 	q->n_name = str;
 	p1nfree(p);
 	ecomp(optloop(q));
+	curasp = 0;
 }
 
 static struct attr *
@@ -2214,12 +2271,21 @@ eve(P1ND *p)
 
 	case SZOF:
 		x = xinline; xinline = 0; /* XXX hack */
-		if (glval(p2) == 0)
-			p1 = eve(p1);
-		else
+		switch (glval(p2)) {
+		case 0:
+			r = doszof(eve(p1));
+			break;
+		case 1:
 			TYMFIX(p1);
+			r = doszof(p1);
+			break;
+		case 2:
+			p1 = eve(p1);
+			r = xbcon(talign(p1->n_type, p1->pss) / SZCHAR,
+			    NULL, SIZET);
+			p1tfree(p1);
+		}
 		p1nfree(p2);
-		r = doszof(p1);
 		xinline = x;
 		break;
 

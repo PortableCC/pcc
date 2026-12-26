@@ -672,6 +672,7 @@ AC_PROG_MAKE_SET
 AC_PROG_INSTALL
 AC_PROG_YACC
 AC_PROG_LEX
+AC_PROG_AWK
 
 # Checks for libraries.
 if test $libvmf != no ; then

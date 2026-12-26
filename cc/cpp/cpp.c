@@ -99,10 +99,11 @@ static void prrep(long);
 	(putob(ob, ch), 1) : (ob->buf[ob->cptr++] = ch))
 #define	cunput(x)	*--inp = x
 
-int Aflag, Cflag, Eflag, Mflag, dMflag, Pflag, MPflag, MMDflag, Tflag;
+int Aflag, Cflag, Mflag, dMflag, Pflag, MPflag, MMDflag, Tflag;
 char *Mfile, *MPfile;
 char *Mxfile;
-int warnings, Wgcc, Mxlen, skpows, readinc;
+int Wgcc, Werror, Wendif_labels;
+int Mxlen, skpows, readinc;
 static char timebuf[12], datebuf[14];
 
 struct symtab *symhsh[SYMHSZ];
@@ -125,6 +126,8 @@ static struct symtab *linloc;
 static struct symtab *pragloc;
 static struct symtab *defloc;
 static struct symtab *ctrloc;
+static struct symtab *hasaloc;
+static struct symtab *hasbloc;
 int	trulvl;
 int	flslvl;
 int	elflvl;
@@ -217,7 +220,7 @@ main(int argc, char **argv)
 	if ((tfp = tmpfile()) == NULL)
 		error("temp file");
 
-	while ((ch = getopt(argc, argv, "ACD:d:EI:i:M:PS:s:tTU:VW:vy:")) != -1) {
+	while ((ch = getopt(argc, argv, "ACD:d:I:i:M:PS:s:tTU:VW:vy:")) != -1) {
 		switch (ch) {
 		case 'A': /* assembler input */
 			Aflag++;
@@ -225,10 +228,6 @@ main(int argc, char **argv)
 
 		case 'C': /* Do not discard comments */
 			Cflag++;
-			break;
-
-		case 'E': /* treat warnings as errors */
-			Eflag++;
 			break;
 
 		case 'D': /* define something */
@@ -325,7 +324,11 @@ main(int argc, char **argv)
 
 		case 'W':
 			if (strcmp(optarg, "gcc") == 0)
-				Wgcc++;
+				Wgcc = 1;
+			if (strcmp(optarg, "error") == 0)
+				Werror = 1;
+			if (strcmp(optarg, "endif-labels") == 0)
+				Wendif_labels = 1;
 			break;
 
 		case 'y': /* Generate dependencies for make */
@@ -353,16 +356,21 @@ main(int argc, char **argv)
 	pragloc = lookup((const usch *)"_Pragma", ENTER);
 	defloc = lookup((const usch *)"defined", ENTER);
 	ctrloc = lookup((const usch *)"__COUNTER__", ENTER);
+	hasaloc = lookup((const usch *)"__has_attribute", ENTER);
+	hasbloc = lookup((const usch *)"__has_builtin", ENTER);
 
 	fprintf(mfp, "%cdefined%c", 0, 0);
 	filloc->macoff = linloc->macoff = pragloc->macoff =
-	    ctrloc->macoff = defloc->macoff = 1;
+	    ctrloc->macoff = defloc->macoff = hasaloc->macoff =
+	    hasbloc->macoff = 1;
 
 	filloc->type = FILLOC;
 	linloc->type = LINLOC;
 	pragloc->type = PRAGLOC;
 	defloc->type = DEFLOC;
 	ctrloc->type = CTRLOC;
+	hasaloc->type = HASALOC;
+	hasbloc->type = HASBLOC;
 
 	/* Print all predefines to tfp for reading */
 	setup_predef(tfp);
@@ -427,7 +435,7 @@ main(int argc, char **argv)
 	fprintf(stderr, "cpp total time: %ld s %ld us\n",
 	     (long)t2.tv_sec, (long)t2.tv_usec);
 #endif
-	if (Eflag && warnings > 0)
+	if (Werror && (Wendif_labels > 1))
 		return 2;
 
 	return 0;
@@ -833,8 +841,10 @@ include(void)
 	readinc = 0;
 	while ((c = cinput()) != '\n' && c != 0)
 		;
-	if (c != '\n')
+	if (c != '\n') {
 		warning("junk after directive");
+		Wendif_labels++;
+	}
 	ob = yynode.nd_ob;
 	ob->buf[ob->cptr-1] = 0; /* last \" */
 	fname = (char *)&ob->buf[1];
@@ -879,8 +889,10 @@ include_next(void)
 	readinc = 0;
 	while ((c = cinput()) != '\n' && c != 0)
 		;
-	if (c != '\n')
+	if (c != '\n') {
 		warning("junk after directive");
+		Wendif_labels++;
+	}
 	ob = yynode.nd_ob;
 	ob->buf[ob->cptr-1] = 0; /* last \" */
 
@@ -1283,8 +1295,6 @@ warning(const char *fmt, ...)
 	vfprintf(stderr, fmt, ap);
 	va_end(ap);
 	fputc('\n', stderr);
-
-	warnings++;
 }
 
 void

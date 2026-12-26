@@ -2412,6 +2412,17 @@ incref(struct tdef *d, struct tdef *s)
 	d->ss = s->ss;
 }
 
+
+struct tdef *
+mkstyp(TWORD t, struct tdef *td)
+{
+	td->type = t;
+	td->qual = 0;
+	td->df = 0;
+	td->ss = 0;
+	return td;
+}
+
 struct tdef *
 mkqtyp(TWORD t)
 {

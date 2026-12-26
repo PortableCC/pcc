@@ -14,6 +14,7 @@ libexecdir = @libexecdir@
 datarootdir = @datarootdir@
 mandir = @mandir@
 CC = @CC@
+AWK = @AWK@
 EXEEXT = @EXEEXT@
 CFLAGS = @CFLAGS@ @ADD_CFLAGS@
 CPPFLAGS = @CPPFLAGS@ @ADD_CPPFLAGS@ \
@@ -39,7 +40,7 @@ MANPAGE=@BINPREFIX@cpp
 
 all: $(DEST)
 
-OBJS=	compat.o cpp.o cpc.o token.o tempfile.o
+OBJS=	compat.o cpp.o cpc.o token.o tempfile.o bltin.o
 HDRS=	cpp.h
 
 $(OBJS): $(HDRS)
@@ -58,6 +59,14 @@ token.o: $(srcdir)/token.c
 
 tempfile.o: $(srcdir)/tempfile.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(srcdir)/tempfile.c
+
+../ccom/bltin.i:
+	(cd ../ccom; make bltin.i)
+
+bltin.o: ../ccom/bltin.i
+	${AWK} -f mkbltin.awk ../ccom/bltin.i > bltin.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ bltin.c
+
 
 $(DEST): $(OBJS)
 	$(CC) $(LDFLAGS) $(OBJS) -o $@ $(LIBS)
@@ -81,7 +90,7 @@ install:
 	$(INSTALL_DATA) $(srcdir)/cpp.1 $(DESTDIR)$(mandir)/man1/$(MANPAGE).1
 
 clean:
-	rm -f $(OBJS) $(DEST) tests/run*
+	rm -f $(OBJS) $(DEST) bltin.c tests/run*
 
 distclean: clean
 	rm -f Makefile

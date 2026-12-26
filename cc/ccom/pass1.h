@@ -491,10 +491,9 @@ int pr_ckproto(int usym, int udef, int old);
 void pr_callchk(struct symtab *sp, P1ND *f, P1ND *a);
 void pr_oldstyle(struct symtab **as, int nparams);
 int pr_hasell(int);
-struct tdef *intdef(struct tdef *, TWORD);
-struct tdef *intdefq(TWORD);
 void incref(struct tdef *d, struct tdef *s);
 struct tdef *mkqtyp(TWORD t);
+struct tdef *mkstyp(TWORD t, struct tdef *);
 
 
 void p1walkf(P1ND *, void (*f)(P1ND *, void *), void *);

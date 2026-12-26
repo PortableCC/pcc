@@ -221,6 +221,10 @@ $(CC1):	$(OBJS1)
 $(CC2): $(CC2MSRC)
 	$(CC) $(LDFLAGS) $(CFLAGS) $(CPPFLAGS) $(CC2MSRC) $(LIBS) -o $@
 
+bltin.i: builtins.o gcc_compat.o
+	$(CC) $(CFLAGS) $(CPPFLAGS) -E $(srcdir)/builtins.c > $@
+	$(CC) $(CFLAGS) $(CPPFLAGS) -E $(srcdir)/gcc_compat.c >> $@
+
 install: $(DEST)
 	test -z "$(DESTDIR)$(libexecdir)" || mkdir -p "$(DESTDIR)$(libexecdir)"
 	$(INSTALL_PROGRAM) $(DEST) $(DESTDIR)$(libexecdir)
@@ -229,7 +233,7 @@ install: $(DEST)
 	$(INSTALL_DATA) $(srcdir)/ccom.1 $(DESTDIR)$(mandir)/man1/$(MANPAGE).1
 
 clean:
-	rm -f $(DEST) $(OBJS0) $(OBJS1) $(MKEXT) $(LOBJS) $(CC2) \
+	rm -f $(DEST) $(OBJS0) $(OBJS1) $(MKEXT) $(LOBJS) $(CC2) bltin.i \
 	$(LEX_OUTPUT_ROOT).c scan.c y.tab.[ch] cgram.[ch] external.[ch]
 
 distclean: clean

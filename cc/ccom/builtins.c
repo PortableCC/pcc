@@ -543,7 +543,7 @@ binhelp(P1ND *a, TWORD rt, char *n)
 	}
 	f->n_type = f->n_sp->stype;
 	f = clocal(f);
-	return buildtree(CALL, f, a);
+	return buildtree(a == NULL ? UCALL : CALL, f, a);
 }
 
 static P1ND *
@@ -573,10 +573,23 @@ builtin_isinf_sign(const struct bitable *bt, P1ND *a)
 }
 
 #ifndef TARGET_PREFETCH
+/*
+ * builtin_prefetch() can take one to three arguments.
+ */
 static P1ND *
 builtin_prefetch(const struct bitable *bt, P1ND *a)
 {
-	p1tfree(a);
+	P1ND *q = a;
+	int n = 0;
+
+	if (a) {
+		while (a->n_op == CM)
+			a = a->n_left, n++;
+	}
+	if (a == NULL || n > 2)
+		uerror("wrong argument count to %s", bt->name);
+
+	p1tfree(q);
 	return bcon(0);
 }
 #endif
@@ -829,16 +842,54 @@ builtin_cir(const struct bitable *bt, P1ND *a)
 #endif
 
 /*
+ * __builtin_unreachable()
+ * XXX - should communicate with text flow analysis.
+ */
+static P1ND *
+builtin_unreachable(const struct bitable *bt, P1ND *a)
+{
+	return bcon(0);
+}
+
+static P1ND *
+builtin_trap(const struct bitable *bt, P1ND *a)
+{
+	return binhelp(NULL, VOID, "abort");
+}
+
+/*
+ * 
+ */
+static P1ND *
+builtin_assume_aligned(const struct bitable *bt, P1ND *a)
+{
+	P1ND *p, *q;
+
+	if (a == NULL || a->n_op != CM) {
+		uerror("wrong argument count to %s", bt->name);
+		return bcon(0);
+	}
+	p = a;
+	while (a->n_op == CM)
+		a = a->n_left;
+
+	q = ccast(p1tcopy(a), INCREF(VOID), 0, a->n_df, a->pss);
+	p1tfree(p);
+	return q;
+}
+
+
+/*
  * Target defines, to implement target versions of the generic builtins
  */
 #ifndef TARGET_MEMCMP
-#define	builtin_memcmp builtin_unimp
+#define builtin_memcmp builtin_unimp
 #endif
 #ifndef TARGET_MEMCPY
-#define	builtin_memcpy builtin_unimp
+#define builtin_memcpy builtin_unimp
 #endif
 #ifndef TARGET_MEMPCPY
-#define	builtin_mempcpy builtin_unimp
+#define builtin_mempcpy builtin_unimp
 #endif
 #ifndef TARGET_MEMSET
 #define	builtin_memset builtin_unimp
@@ -914,6 +965,8 @@ static const struct bitable bitable[] = {
 	{ "__builtin___vsprintf_chk", builtin_unimp, BTNOPROTO, -1, 0, INT },
 	{ "__builtin___vsnprintf_chk", builtin_unimp, BTNOPROTO, -1, 0, INT },
 
+	{ "__builtin_assume_aligned", builtin_assume_aligned,
+	    BTNOPROTO, 2, 0, VOID|PTR },
 	{ "__builtin_alloca", builtin_alloca, 0, 1, allocat, VOID|PTR },
 	{ "__builtin_abs", builtin_abs, 0, 1, abst, INT },
 	{ "__builtin_bswap16", builtin_bswap16, 0, 1, bsw16t, USHORT },
@@ -976,7 +1029,7 @@ static const struct bitable bitable[] = {
 	{ "__builtin_nan", builtin_nanx, BTNOEVE, 1, nant, DOUBLE },
 	{ "__builtin_nanl", builtin_nanx, BTNOEVE, 1, nant, LDOUBLE },
 	{ "__builtin_object_size", builtin_object_size, BTNOPROTO, 2, memsett, SIZET },
-	{ "__builtin_prefetch", builtin_prefetch, 0, 1, memsett, VOID },
+	{ "__builtin_prefetch", builtin_prefetch, BTNOPROTO, 1, 0, VOID },
 	{ "__builtin_scalbnf", builtin_unimp, 0, 2, scalbnft, FLOAT },
 	{ "__builtin_scalbn", builtin_unimp, 0, 2, scalbnt, DOUBLE },
 	{ "__builtin_scalbnl", builtin_unimp, 0, 2, scalbnlt, LDOUBLE },
@@ -997,7 +1050,9 @@ static const struct bitable bitable[] = {
 	{ "__builtin_strspn", builtin_unimp, 0, 2, strspnt, SIZET },
 	{ "__builtin_strstr", builtin_unimp, 0, 2, strcmpt, CHAR|PTR },
 	{ "__builtin_strpbrk", builtin_unimp, 0, 2, strpbrkt, CHAR|PTR },
+	{ "__builtin_trap", builtin_trap, 0, 0, 0, VOID },
 	{ "__builtin_types_compatible_p", builtin_tc, BTNOPROTO|BTNOEVE, 2, 0, INT },
+	{ "__builtin_unreachable", builtin_unreachable, 0, 0, 0, VOID },
 #ifndef TARGET_STDARGS
 	{ "__builtin_stdarg_start", builtin_stdarg_start, 0, 2, 0, VOID },
 	{ "__builtin_va_start", builtin_stdarg_start, 0, 2, 0, VOID },
