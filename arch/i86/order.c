@@ -307,10 +307,30 @@ nspecial(struct optab *q)
 /*
  * Set evaluation order of a binary node if it differs from default.
  */
+static int
+hastemp(NODE *p)
+{
+	if (p == NULL)
+		return 0;
+	if (callop(p->n_op) || p->n_op == TEMP)
+		return 1;
+	if (optype(p->n_op) == LTYPE)
+		return 0;
+	if (hastemp(p->n_left))
+		return 1;
+	return optype(p->n_op) == BITYPE && hastemp(p->n_right);
+}
+
 int
 setorder(NODE *p)
 {
-	return 0; /* nothing differs on x86 */
+	if ((p->n_op == MINUS || p->n_op == DIV || logop(p->n_op)) &&
+	    (p->n_left->n_type == FLOAT || p->n_left->n_type == DOUBLE ||
+	     p->n_left->n_type == LDOUBLE) && hastemp(p->n_right)) {
+		p->n_su |= DORIGHT;
+		return 1;
+	}
+	return 0;
 }
 
 /*
